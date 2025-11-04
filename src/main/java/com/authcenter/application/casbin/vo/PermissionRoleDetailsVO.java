@@ -23,6 +23,11 @@ public class PermissionRoleDetailsVO {
     private String role;
 
     /**
+     * 服务.
+     */
+    private String service;
+
+    /**
      * 操作.
      */
     private PermissionActionVO actions;
