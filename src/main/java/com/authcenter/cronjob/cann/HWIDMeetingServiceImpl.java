@@ -12,8 +12,12 @@
 package com.authcenter.cronjob.cann;
 
 import com.authcenter.application.casbin.CasbinServiceContext;
+import com.authcenter.common.utils.CommonUtil;
 import com.authcenter.common.utils.LogUtil;
 import com.authcenter.cronjob.CronjobServiceInter;
+import kong.unirest.HttpResponse;
+import kong.unirest.JsonNode;
+import kong.unirest.Unirest;
 import org.apache.commons.lang3.StringUtils;
 import org.casbin.jcasbin.main.Enforcer;
 import org.slf4j.Logger;
@@ -22,8 +26,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.yaml.snakeyaml.Yaml;
 
 import java.util.List;
+import java.util.Map;
 
 @Service("cann_hwid_meeting")
 public class HWIDMeetingServiceImpl implements CronjobServiceInter {
@@ -39,6 +45,21 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
 
     @Value("${enforcers.instances.cann_hwid_meeting.service_name:}")
     private String casbinServiceName;
+
+    @Value("${cann.gitcode.pmc.url:}")
+    private String pmcUrl;
+
+    /**
+     * 工作台地址.
+     */
+    @Value("${workbench.url:}")
+    private String workbenchUrl;
+
+    /**
+     * 工作台token.
+     */
+    @Value("${workbench.token:}")
+    private String workbenchToken;
 
     @Override
     public void start() {
@@ -56,10 +77,53 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
             for (List<String> perf : policy) {
                 addUserAuth(perf.get(1), perf.get(0));
             }
+            addPMCMembers();
         } catch (Exception e) {
             LOGGER.error("parse cann huaweiID meeting failed: " + e.getMessage());
         }
         LOGGER.info("sync cann huaweiID meeting end");
+    }
+
+    private void addPMCMembers() {
+        try {
+            String pmcContent = CommonUtil.downloadFile(pmcUrl);
+            if (StringUtils.isBlank(pmcContent)) {
+                return;
+            }
+            Yaml yaml = new Yaml();
+            Map<String, List<Map<String, String>>> data = yaml.load(pmcContent);
+            if (!data.containsKey("pmc_members") || data.get("pmc_members") == null) {
+                return;
+            }
+            for (Map<String, String> pmcMember : data.get("pmc_members")) {
+                String gitcodeId = pmcMember.get("gitcode_id");
+                String hwId = getHwidByGitcodeId(gitcodeId);
+                addUserAuth("PMC", hwId);
+            }
+        } catch (Exception e) {
+            LOGGER.error("parse pmc yaml failed {}", e.getMessage());
+        }
+    }
+
+    private String getHwidByGitcodeId(String gitcodeId) {
+        try {
+            HttpResponse<JsonNode> response = Unirest.get(workbenchUrl
+                            + "/profile/getUserByThird?provider=gitcode&loginName=" + gitcodeId)
+                    .header("token", workbenchToken)
+                    .asJson();
+            if (response.getStatus() == 400) {
+                // 用户没绑定gitcode
+                return null;
+            }
+            if (response.getStatus() != 200) {
+                LOGGER.error("get user failed {}", response.getBody().toString());
+                return null;
+            }
+            return response.getBody().getObject().getJSONObject("data").getString("username");
+        } catch (Exception e) {
+            LOGGER.error("get huweiId by gitcodeId-{} failed {}", gitcodeId, e.getMessage());
+        }
+        return null;
     }
 
     private void addUserAuth(String sig, String userName) {
