@@ -11,10 +11,31 @@
 
 package com.authcenter.controller;
 
+import com.authcenter.aop.AuthingApiToken;
+import com.authcenter.aop.AuthingUserToken;
+import com.authcenter.application.casbin.ManagerAuthService;
+import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RequestMapping(value = "/auth-manager")
 @RestController
 public class ManagerAuthController {
+    @Autowired
+    private ManagerAuthService managerAuthService;
+
+    @AuthingUserToken
+    @RequestMapping(value = "/query/auth", method = RequestMethod.POST)
+    public ResponseEntity checkRoleOnly(HttpServletRequest servletRequest, HttpServletResponse servletResponse,
+                                        @Valid @RequestBody AuthQueryParamDTO authQueryParamDTO) {
+        return managerAuthService.queryAuth(authQueryParamDTO);
+    }
 }

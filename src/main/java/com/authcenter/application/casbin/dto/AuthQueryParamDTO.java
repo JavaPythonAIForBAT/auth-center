@@ -1,0 +1,43 @@
+/* This project is licensed under the Mulan PSL v2.
+ You can use this software according to the terms and conditions of the Mulan PSL v2.
+ You may obtain a copy of Mulan PSL v2 at:
+     http://license.coscl.org.cn/MulanPSL2
+ THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR
+ PURPOSE.
+ See the Mulan PSL v2 for more details.
+ Create: 2025
+*/
+
+package com.authcenter.application.casbin.dto;
+
+import com.authcenter.common.constant.ParamValidConstant;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class AuthQueryParamDTO {
+    @Pattern(regexp = ParamValidConstant.COMMUNITY_REG, message = ParamValidConstant.VALID_MESSAGE)
+    @NotNull
+    private String community;
+
+    private List<String> sigs;
+
+    private List<String> roles;
+
+    private List<String> repos;
+
+    @Pattern(regexp = ParamValidConstant.SUBTYPE_REG, message = ParamValidConstant.VALID_MESSAGE)
+    private String subType;
+
+    @Pattern(regexp = ParamValidConstant.SUB_REG, message = ParamValidConstant.VALID_MESSAGE)
+    private String sub;
+}

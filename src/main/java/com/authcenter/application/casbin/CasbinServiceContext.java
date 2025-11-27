@@ -34,4 +34,8 @@ public class CasbinServiceContext {
     public Enforcer getService(String type) {
         return casbinServiceMap.get(type);
     }
+
+    public Map<String, Enforcer> getAllServices() {
+        return casbinServiceMap;
+    }
 }
