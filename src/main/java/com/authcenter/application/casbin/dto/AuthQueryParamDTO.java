@@ -14,7 +14,6 @@ package com.authcenter.application.casbin.dto;
 import com.authcenter.common.constant.ParamValidConstant;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,19 +24,37 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AuthQueryParamDTO {
+    /**
+     * 社区.
+     */
     @Pattern(regexp = ParamValidConstant.COMMUNITY_REG, message = ParamValidConstant.VALID_MESSAGE)
     @NotNull
     private String community;
 
+    /**
+     * sig.
+     */
     private List<String> sigs;
 
+    /**
+     * 角色.
+     */
     private List<String> roles;
 
+    /**
+     * 仓库.
+     */
     private List<String> repos;
 
+    /**
+     * 子类型.
+     */
     @Pattern(regexp = ParamValidConstant.SUBTYPE_REG, message = ParamValidConstant.VALID_MESSAGE)
     private String subType;
 
+    /**
+     * ID.
+     */
     @Pattern(regexp = ParamValidConstant.SUB_REG, message = ParamValidConstant.VALID_MESSAGE)
     private String sub;
 }

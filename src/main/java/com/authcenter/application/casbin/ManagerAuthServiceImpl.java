@@ -31,13 +31,27 @@ import java.util.Map;
 
 @Service
 public class ManagerAuthServiceImpl implements ManagerAuthService {
+    /**
+     * 日志.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(ManagerAuthServiceImpl.class);
 
+    /**
+     * 用户名.
+     */
     private static final String SUB_TYPE_USERNAME = "username";
 
+    /**
+     * 权限管理网关.
+     */
     @Autowired
     private ManagerAuthGateway managerAuthGateway;
 
+    /**
+     * 查询权限.
+     * @param authQueryParamDTO authQueryParamDTO
+     * @return 返回值
+     */
     public ResponseEntity queryAuth(AuthQueryParamDTO authQueryParamDTO) {
         try {
             Map<String, List<String>> roleMap = new HashMap<>();

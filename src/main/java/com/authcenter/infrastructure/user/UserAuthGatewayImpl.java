@@ -47,6 +47,15 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
     @Autowired
     private CasbinConfig casbinConfig;
 
+    /**
+     * 权限校验.
+     * @param service
+     * @param sub
+     * @param obj
+     * @param role
+     * @return 结果
+     */
+    @Override
     public Boolean hasPermission(String service, String sub, String obj, String role) {
         if (!casbinConfig.getServiceInfo().containsKey(service)) {
             return false;
@@ -55,27 +64,66 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
         return enforcerService.enforce(sub, obj, role);
     }
 
+    /**
+     * 服务是否有效.
+     * @param service
+     * @return 结果
+     */
+    @Override
     public Boolean isServiceValid(String service) {
         return casbinConfig.getServiceInfo().containsKey(service);
     }
 
+    /**
+     * 权限校验.
+     * @param service
+     * @param sub
+     * @param obj
+     * @param role
+     * @param domain
+     * @return 结果
+     */
+    @Override
     public Boolean hasPermissionDomain(String service, String sub, String obj, String role, String domain) {
         Enforcer enforcerService = casbinServiceContext.getService(service);
         return enforcerService.enforce(sub, domain, obj, role);
     }
 
+    /**
+     * 获取角色.
+     * @param service
+     * @param sub
+     * @return 角色
+     */
+    @Override
     public List<String> getRoles(String service, String sub) {
         Enforcer enforcerService = casbinServiceContext.getService(service);
         // 获取角色
         return enforcerService.getImplicitRolesForUser(sub);
     }
 
+    /**
+     * 获取权限.
+     * @param service
+     * @param sub
+     * @param obj
+     * @return 权限
+     */
+    @Override
     public Set<String> getPermissions(String service, String sub, String obj) {
         Enforcer enforcerService = casbinServiceContext.getService(service);
         // 获取权限
         return enforcerService.getPermittedActions(sub, obj);
     }
 
+    /**
+     * 获取角色仅用户.
+     * @param service
+     * @param sub
+     * @param domain
+     * @return 角色
+     */
+    @Override
     public List<PermissionRoleOnlyDomVO> getRoleOnlyDomPermissions(String service, String sub, String domain) {
         List<PermissionRoleOnlyDomVO> permissionRoleOnlyDomVOS = new ArrayList<>();
         Enforcer enforcerService = casbinServiceContext.getService(service);
@@ -90,6 +138,14 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
         }
         return permissionRoleOnlyDomVOS;
     }
+
+    /**
+     *  获取角色仅用户.
+     * @param service
+     * @param sub
+     * @return 角色
+     */
+    @Override
     public List<PermissionRoleOnlyDomVO> getRoleOnlyDomDetail(String service, String sub) {
         List<PermissionRoleOnlyDomVO> permissionRoleOnlyDomVOS = new ArrayList<>();
         Enforcer enforcerService = casbinServiceContext.getService(service);
@@ -105,6 +161,13 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
         return permissionRoleOnlyDomVOS;
     }
 
+    /**
+     * 获取角色仅用户.
+     * @param serviceProperties
+     * @param sub
+     * @return 角色
+     */
+    @Override
     public List<ServiceRoleVO> getRolesByCommunity(CommunityServiceProperties serviceProperties, String sub) {
         List<ServiceRoleVO> serviceRoleVOS = new ArrayList<>();
         for (String service : serviceProperties.getServices()) {
@@ -137,6 +200,14 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
         return serviceRoleVOS;
     }
 
+    /**
+     * 获取角色仅用户.
+     * @param service
+     * @param obj
+     * @param role
+     * @return 角色
+     */
+    @Override
     public Set<String> getRoleOnlyUsers(String service, String obj, String role) {
         Set<String> users = new HashSet<>();
         Enforcer enforcerService = casbinServiceContext.getService(service);
@@ -150,6 +221,13 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
         return users;
     }
 
+    /**
+     * 获取角色仅用户.
+     * @param service
+     * @param sub
+     * @return 角色
+     */
+    @Override
     public List<PermissionRoleOnlyVO> getRoleOnlyDetails(String service, String sub) {
         List<PermissionRoleOnlyVO> permissionActionVOS = new ArrayList<>();
         Enforcer enforcerService = casbinServiceContext.getService(service);
@@ -164,6 +242,13 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
         return permissionActionVOS;
     }
 
+    /**
+     * 获取角色仅用户.
+     * @param service
+     * @param subs
+     * @return 角色
+     */
+    @Override
     public Map<String, List<ResourceVO>> getAllResources(String service, String subs) {
         Map<String, List<ResourceVO>> resourceMap = new HashMap<>();
         Enforcer enforcerService = casbinServiceContext.getService(service);

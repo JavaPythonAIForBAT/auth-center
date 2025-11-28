@@ -35,6 +35,11 @@ public class CasbinServiceContext {
         return casbinServiceMap.get(type);
     }
 
+    /**
+     * 获取所有用户中心服务.
+     *
+     * @return 所有用户中心服务接口
+     */
     public Map<String, Enforcer> getAllServices() {
         return casbinServiceMap;
     }

@@ -11,7 +11,10 @@
 
 package com.authcenter.common.constant;
 
-public class CommonConstant {
+public final class CommonConstant {
+    private CommonConstant() {
+        throw new AssertionError("Utility class. Not intended for instantiation.");
+    }
     /**
      * 电话号码正则表达式，匹配以加号开头的数字.
      */
@@ -22,9 +25,18 @@ public class CommonConstant {
     public static final String EMAILREGEX = "^[A-Za-z0-9-._\\u4e00-\\u9fa5]{1,40}"
             + "@[a-zA-Z0-9_-]{1,20}(\\.[a-zA-Z0-9_-]{1,20}){1,10}$";
 
+    /**
+     * 角色+action的权限模型类型.
+     */
     public static final String AUTH_MODEL_TYPE_ROLE_ACTION = "role_action";
 
+    /**
+     * 仅角色的权限模型类型.
+     */
     public static final String AUTH_MODEL_TYPE_ROLE_ONLY = "role_only";
 
+    /**
+     * 域角色的权限模型类型.
+     */
     public static final String AUTH_MODEL_TYPE_ROLE_ONLY_DOM = "role_only_dom";
 }

@@ -11,7 +11,6 @@
 
 package com.authcenter.controller;
 
-import com.authcenter.aop.AuthingApiToken;
 import com.authcenter.aop.AuthingUserToken;
 import com.authcenter.application.casbin.ManagerAuthService;
 import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
@@ -23,15 +22,24 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RequestMapping(value = "/auth-manager")
 @RestController
 public class ManagerAuthController {
+    /**
+     * 注入ManagerAuthService.
+     */
     @Autowired
     private ManagerAuthService managerAuthService;
 
+    /**
+     * 查询权限.
+     * @param servletRequest request
+     * @param servletResponse response
+     * @param authQueryParamDTO authQueryParamDTO
+     * @return ResponseEntity
+     */
     @AuthingUserToken
     @RequestMapping(value = "/query/auth", method = RequestMethod.POST)
     public ResponseEntity checkRoleOnly(HttpServletRequest servletRequest, HttpServletResponse servletResponse,

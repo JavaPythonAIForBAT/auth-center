@@ -11,7 +11,10 @@
 
 package com.authcenter.common.constant;
 
-public class ParamValidConstant {
+public final class ParamValidConstant {
+    private ParamValidConstant() {
+        throw new AssertionError("Utility class. Not intended for instantiation.");
+    }
     /**
      * 参数错误.
      */

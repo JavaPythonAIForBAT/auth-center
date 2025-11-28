@@ -15,5 +15,10 @@ import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
 import org.springframework.http.ResponseEntity;
 
 public interface ManagerAuthService {
+    /**
+     * query auth.
+     * @param authQueryParamDTO authQueryParamDTO
+     * @return ResponseEntity
+     */
     ResponseEntity queryAuth(AuthQueryParamDTO authQueryParamDTO);
 }

@@ -31,24 +31,48 @@ import java.util.List;
 
 @Service("cann_sig_resource")
 public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
+    /**
+     * 日志对象.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(GitcodeSigResourceServiceImpl.class);
 
+    /**
+     * SIG 邮件列表属性名.
+     */
     private static final String SIG_MAILING_LIST = "mailing_list";
 
+    /**
+     * SIG 会议链接属性名.
+     */
     private static final String SIG_MEETING_URL = "meeting_url";
 
+    /**
+     * SIG 信息 URL 属性名.
+     */
     @Value("${datastat.sig.url:}")
     private String sigUrl;
 
+    /**
+     * Etherpad URL 属性名.
+     */
     @Value("${cann.meeting.etherpad.url:}")
     private String etherpadUrl;
 
+    /**
+     * CasbinServiceContext 对象.
+     */
     @Autowired
     private CasbinServiceContext casbinServiceContext;
 
+    /**
+     * Casbin 服务名属性名.
+     */
     @Value("${enforcers.instances.cann_sig_resource.service_name:}")
     private String casbinServiceName;
 
+    /**
+     * 启动时同步 SIG 信息.
+     */
     @Override
     public void start() {
         syncSig();
@@ -84,7 +108,7 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
         if (sigList == null) {
             return;
         }
-        for (int i =0; i < sigList.length(); i++) {
+        for (int i = 0; i < sigList.length(); i++) {
             String sigName = sigList.getJSONObject(i).getString("name");
             sigName = "sig-" + sigName;
             if (sigList.getJSONObject(i).has(SIG_MAILING_LIST)) {

@@ -17,7 +17,19 @@ import java.util.List;
 import java.util.Map;
 
 public interface ManagerAuthGateway {
+    /**
+     * 根据社区查询服务列表.
+     * @param community
+     * @return 返回服务
+     */
     List<String> getService(String community);
 
+    /**
+     * 根据角色查询服务列表.
+     * @param roleMap
+     * @param sub
+     * @param isLike
+     * @return 返回角色
+     */
     List<ServiceRoleDO> queryRoles(Map<String, List<String>> roleMap, String sub, Boolean isLike);
 }

@@ -35,6 +35,9 @@ import java.util.Set;
 
 @Service
 public class UserAuthServiceImpl implements UserAuthService {
+    /**
+     * 用户权限网关.
+     */
     @Autowired
     private UserAuthGateway userAuthGateway;
 
@@ -159,7 +162,7 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getRoleOnlyUsers(String service, String obj, String role) {
         Set<String> users = new HashSet<>();
-        HashMap<String , Set<String>> userMap = new HashMap<>();
+        HashMap<String, Set<String>> userMap = new HashMap<>();
         userMap.put("userIds", users);
         if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", userMap);
@@ -185,6 +188,12 @@ public class UserAuthServiceImpl implements UserAuthService {
         return ResultUtil.result(HttpStatus.OK, "success", permissionActionVOS);
     }
 
+    /**
+     * 获取资源详细信息.
+     * @param service 服务
+     * @param subs 对象
+     * @return
+     */
     @Override
     public ResponseEntity getDetailResource(String service, String subs) {
         Map<String, List<ResourceVO>> resourceMap = new HashMap<>();
@@ -230,6 +239,12 @@ public class UserAuthServiceImpl implements UserAuthService {
         return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
     }
 
+    /**
+     * 获取社区服务角色.
+     * @param community 社区
+     * @param sub 用户
+     * @return 返回
+     */
     public ResponseEntity getRolesByCommunity(String community, String sub) {
         List<ServiceRoleVO> serviceRoleVOS = new ArrayList<>();
         CommunityServiceProperties serviceProperties = communityServiceConfig.getService(community);

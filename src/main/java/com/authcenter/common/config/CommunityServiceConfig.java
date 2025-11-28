@@ -30,9 +30,9 @@ public class CommunityServiceConfig {
     private Map<String, CommunityServiceProperties> instances = new HashMap<>();
 
     /**
-     * 获取community服务实例.
-     *
-     * @return 返回实例
+     * 根据社区获取服务实例.
+     * @param community
+     * @return 返回社区对应的服务实例
      */
     public CommunityServiceProperties getService(String community) {
 

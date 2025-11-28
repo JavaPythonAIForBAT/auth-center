@@ -41,11 +41,23 @@ public class ManagerAuthGatewayImpl implements ManagerAuthGateway {
     @Autowired
     private CasbinConfig casbinConfig;
 
+    /**
+     * 获取服务列表.
+     * @param community
+     * @return 服务列表
+     */
     public List<String> getService(String community) {
         return casbinServiceContext.getAllServices().keySet().stream()
                 .filter(key -> key.startsWith(community + "_")).toList();
     }
 
+    /**
+     * 查询角色.
+     * @param roleMap
+     * @param sub
+     * @param isLike
+     * @return 角色
+     */
     public List<ServiceRoleDO> queryRoles(Map<String, List<String>> roleMap, String sub, Boolean isLike) {
         List<ServiceRoleDO> serviceRoleVOList = new ArrayList<>();
         for (String service : roleMap.keySet()) {

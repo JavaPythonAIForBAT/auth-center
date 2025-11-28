@@ -29,5 +29,8 @@ public class ServiceRoleDO {
      */
     private String service;
 
+    /**
+     * 用户名.
+     */
     private String username;
 }
