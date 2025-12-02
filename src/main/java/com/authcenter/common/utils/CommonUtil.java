@@ -33,6 +33,9 @@ public final class CommonUtil {
      */
     private static final String DATA_FOR_RANDOM_STRING = "abcdefghijklmnopqrstuvwxyz0123456789";
 
+    /**
+     * 下载文件最大大小.
+     */
     private static final int DOWNLOAD_FILE_MAX_SIZE = 1024 * 1024 * 5;
 
     /**
@@ -94,8 +97,8 @@ public final class CommonUtil {
         // 检查文件大小
         long fileSize = connection.getContentLengthLong();
         if (fileSize > DOWNLOAD_FILE_MAX_SIZE) {
-            throw new IOException("File size too large: " + fileSize + " bytes. Maximum allowed: " +
-                    DOWNLOAD_FILE_MAX_SIZE + " bytes.");
+            throw new IOException("File size too large: " + fileSize + " bytes. Maximum allowed: "
+                    + DOWNLOAD_FILE_MAX_SIZE + " bytes.");
         }
 
         // 读取文件内容

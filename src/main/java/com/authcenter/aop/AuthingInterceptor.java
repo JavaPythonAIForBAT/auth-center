@@ -36,9 +36,15 @@ public class AuthingInterceptor implements HandlerInterceptor {
      */
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthingInterceptor.class);
 
+    /**
+     * 认证中心地址，用于获取用户信息.
+     */
     @Value("${account.person.center.url}")
     private String accountUrl;
 
+    /**
+     * API Token，用于验证API调用权限.
+     */
     @Value("${auth.api.token:}")
     private String apiToken;
 

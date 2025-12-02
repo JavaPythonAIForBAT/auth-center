@@ -27,19 +27,37 @@ import java.util.List;
 
 @Service("ascend_hwid_meeting")
 public class HWIDMeetingServiceImpl implements CronjobServiceInter {
+    /**
+     * 日志对象.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(HWIDMeetingServiceImpl.class);
 
+    /**
+     * meeting 权限.
+     */
     private static final String MEETING_CREATOR = "creator";
 
+    /**
+     * casbin 服务上下文.
+     */
     @Autowired
     private CasbinServiceContext casbinServiceContext;
 
+    /**
+     * ascend_hwid_sig casbin 服务名称.
+     */
     @Value("${enforcers.instances.ascend_hwid_sig.service_name:}")
     private String casbinSigServiceName;
 
+    /**
+     * ascend_hwid_meeting casbin 服务名称.
+     */
     @Value("${enforcers.instances.ascend_hwid_meeting.service_name:}")
     private String casbinServiceName;
 
+    /**
+     * 启动 ascend huaweiID meeting 权限同步.
+     */
     @Override
     public void start() {
         syncMeetingAuth();
