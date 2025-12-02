@@ -29,21 +29,42 @@ import org.springframework.stereotype.Service;
 
 @Service("ascend_gitcode_sig")
 public class GitcodeSigServiceImpl implements CronjobServiceInter {
+    /**
+     * 日志对象.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(GitcodeSigServiceImpl.class);
 
+    /**
+     * SIG_MAINTAINER 权限.
+     */
     private static final String SIG_MAINTAINER = "maintainer";
 
+    /**
+     * SIG_COMMITTER 权限.
+     */
     private static final String SIG_COMMITTER = "committer";
 
+    /**
+     * SIG 信息 URL.
+     */
     @Value("${datastat.sig.url:}")
     private String sigUrl;
 
+    /**
+     * CasbinServiceContext 对象.
+     */
     @Autowired
     private CasbinServiceContext casbinServiceContext;
 
+    /**
+     * Casbin 服务名称.
+     */
     @Value("${enforcers.instances.ascend_gitcode_sig.service_name:}")
     private String casbinServiceName;
 
+    /**
+     * 启动同步 SIG 信息.
+     */
     @Override
     public void start() {
         syncSig();
@@ -79,7 +100,7 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
         if (sigList == null) {
             return;
         }
-        for (int i =0; i < sigList.length(); i++) {
+        for (int i = 0; i < sigList.length(); i++) {
             String sigName = sigList.getJSONObject(i).getString("name");
             sigName = "sig-" + sigName;
             if (sigList.getJSONObject(i).has("committers")) {

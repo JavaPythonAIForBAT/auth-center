@@ -9,12 +9,23 @@
  Create: 2025
 */
 
-package com.authcenter.controller;
+package com.authcenter.application.casbin.vo;
 
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import lombok.Getter;
+import lombok.Setter;
 
-@RequestMapping(value = "/auth-manager")
-@RestController
-public class ManagerAuthController {
+import java.util.List;
+
+@Getter
+@Setter
+public class CommunityRoleVO {
+    /**
+     * 社区ID.
+     */
+    private String community;
+
+    /**
+     * 角色ID.
+     */
+    private List<String> roles;
 }

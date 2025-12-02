@@ -29,7 +29,7 @@ public class AuthingInterceptorConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authingInterceptor())
-                .addPathPatterns("/auth/**", "/auth-api/**");
+                .addPathPatterns("/auth/**", "/auth-api/**", "/auth-manager/**");
     }
 
     /**

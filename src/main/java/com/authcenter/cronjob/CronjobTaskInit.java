@@ -25,14 +25,26 @@ import java.util.stream.Collectors;
 
 @Component
 public class CronjobTaskInit {
+    /**
+     * LOGGER.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(CronjobTaskInit.class);
 
+    /**
+     * cronjob services.
+     */
     @Value("${cronjob.services:}")
     private String cronjobServices;
 
+    /**
+     * cronjob service context.
+     */
     @Autowired
     private CronjobServiceContext cronjobServiceContext;
 
+    /**
+     * exec args.
+     */
     public void execArgs() {
         List<String> services = getService();
         if (services == null || services.isEmpty()) {

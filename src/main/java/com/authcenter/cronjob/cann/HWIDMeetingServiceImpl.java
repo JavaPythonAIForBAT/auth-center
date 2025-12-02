@@ -33,19 +33,37 @@ import java.util.Map;
 
 @Service("cann_hwid_meeting")
 public class HWIDMeetingServiceImpl implements CronjobServiceInter {
+    /**
+     * 日志.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(HWIDMeetingServiceImpl.class);
 
+    /**
+     * meeting创建者.
+     */
     private static final String MEETING_CREATOR = "creator";
 
+    /**
+     * casbin服务上下文.
+     */
     @Autowired
     private CasbinServiceContext casbinServiceContext;
 
+    /**
+     * casbin_sig服务名称.
+     */
     @Value("${enforcers.instances.cann_hwid_sig.service_name:}")
     private String casbinSigServiceName;
 
+    /**
+     * casbin服务名称.
+     */
     @Value("${enforcers.instances.cann_hwid_meeting.service_name:}")
     private String casbinServiceName;
 
+    /**
+     * PMC地址.
+     */
     @Value("${cann.gitcode.pmc.url:}")
     private String pmcUrl;
 
@@ -61,6 +79,9 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
     @Value("${workbench.token:}")
     private String workbenchToken;
 
+    /**
+     * 启动任务.
+     */
     @Override
     public void start() {
         syncMeetingAuth();

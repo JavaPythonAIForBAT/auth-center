@@ -34,14 +34,26 @@ import java.util.Set;
 
 @Service("ascend_hwid_sig")
 public class HWIDSigServiceImpl implements CronjobServiceInter {
+    /**
+     * 日志.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(HWIDSigServiceImpl.class);
 
+    /**
+     * casbin服务上下文.
+     */
     @Autowired
     private CasbinServiceContext casbinServiceContext;
 
+    /**
+     * ascend_gitcode_sig casbin服务名称.
+     */
     @Value("${enforcers.instances.ascend_gitcode_sig.service_name:}")
     private String casbinSigServiceName;
 
+    /**
+     * ascend_hwid_sig casbin服务名称.
+     */
     @Value("${enforcers.instances.ascend_hwid_sig.service_name:}")
     private String casbinServiceName;
 
@@ -57,6 +69,9 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
     @Value("${ascend.workbench.token:}")
     private String workbenchToken;
 
+    /**
+     * 启动.
+     */
     @Override
     public void start() {
         syncHwidSig();

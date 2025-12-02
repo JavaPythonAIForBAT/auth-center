@@ -11,7 +11,9 @@
 
 package com.authcenter.controller;
 
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * CommonAPIController 通用 API 控制器，处理通用的 API 端点和功能.
