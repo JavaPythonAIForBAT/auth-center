@@ -12,6 +12,7 @@
 package com.authcenter.cronjob.cann;
 
 import com.authcenter.application.casbin.CasbinServiceContext;
+import com.authcenter.common.constant.CommonConstant;
 import com.authcenter.common.utils.LogUtil;
 import com.authcenter.cronjob.CronjobServiceInter;
 import kong.unirest.HttpResponse;
@@ -45,6 +46,11 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
      * SIG 会议链接属性名.
      */
     private static final String SIG_MEETING_URL = "meeting_url";
+
+    /**
+     * SIG 仓库列表属性名.
+     */
+    private static final String SIG_REPOS = "repos";
 
     /**
      * SIG 信息 URL 属性名.
@@ -129,6 +135,12 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                     enforcerService.removeFilteredPolicy(0, sigName, "", SIG_MEETING_URL);
                 }
                 saveResource(sigName, meetingUrl, SIG_MEETING_URL);
+            }
+            if (sigList.getJSONObject(i).has(SIG_REPOS)) {
+                JSONArray repos = sigList.getJSONObject(i).getJSONArray(SIG_REPOS);
+                for (int j = 0; j < repos.length(); j++) {
+                    saveResource(sigName, repos.getString(j), CommonConstant.SIG_RESOURCE_REPO);
+                }
             }
         }
     }

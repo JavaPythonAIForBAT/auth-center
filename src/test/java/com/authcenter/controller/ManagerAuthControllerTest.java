@@ -1,55 +1,112 @@
-/* This project is licensed under the Mulan PSL v2.
- You can use this software according to the terms and conditions of the Mulan PSL v2.
- You may obtain a copy of Mulan PSL v2 at:
-     http://license.coscl.org.cn/MulanPSL2
- THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR
- PURPOSE.
- See the Mulan PSL v2 for more details.
- Create: 2025
-*/
-
 package com.authcenter.controller;
 
-import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
 import com.authcenter.application.casbin.ManagerAuthService;
-import org.junit.jupiter.api.BeforeEach;
+import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 
-@WebMvcTest(ManagerAuthController.class)
-public class ManagerAuthControllerTest {
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
 
-    @Autowired
-    private MockMvc mockMvc;
+@ExtendWith(MockitoExtension.class)
+class ManagerAuthControllerTest {
 
-    @MockBean
+    @Mock
     private ManagerAuthService managerAuthService;
 
-    private AuthQueryParamDTO authQueryParamDTO;
+    @Mock
+    private HttpServletRequest servletRequest;
 
-    @BeforeEach
-    public void setup() {
-        authQueryParamDTO = new AuthQueryParamDTO();
+    @InjectMocks
+    private ManagerAuthController controller;
+
+    private static final String USERNAME = "testuser";
+    private static final String COMMUNITY = "mycommunity";
+
+    // -------------------------
+    // 测试 POST /auth-manager/query/auth
+    // -------------------------
+
+    @Test
+    void checkRoleOnly_Success() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+        dto.setSub(USERNAME);
+        dto.setSubType("username");
+        dto.setRoles(Arrays.asList("svc:admin"));
+
+        ResponseEntity<?> mockResponse = ResponseEntity.ok(Collections.singletonMap("data", "success"));
+        when(managerAuthService.queryAuth(servletRequest, dto)).thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<?> response = controller.checkRoleOnly(servletRequest, dto);
+
+        // Then
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
     }
 
-    // 测试正常路径
     @Test
-    public void testCheckRoleOnly_HappyPath() throws Exception {
-        when(managerAuthService.queryAuth(any(AuthQueryParamDTO.class))).thenReturn(ResponseEntity.ok().build());
-        mockMvc.perform(MockMvcRequestBuilders.post("/auth-manager/query/auth")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"userId\":\"testUser\",\"role\":\"testRole\",\"resource\":\"testResource\",\"action\":\"testAction\"}"))
-                .andExpect(status().isOk());
+    void checkRoleOnly_ServiceThrowsException_ReturnsErrorResponse() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+
+        ResponseEntity<?> errorResponse = ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Internal Server Error");
+        when(managerAuthService.queryAuth(servletRequest, dto)).thenReturn(errorResponse);
+
+        // When
+        ResponseEntity<?> response = controller.checkRoleOnly(servletRequest, dto);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        verify(managerAuthService).queryAuth(servletRequest, dto);
+    }
+
+    // -------------------------
+    // 测试 GET /auth-manager/user/permissions
+    // -------------------------
+
+    @Test
+    void getUserPermissions_Success() {
+        // Given
+        String community = "openEuler";
+        ResponseEntity<?> mockResponse = ResponseEntity.ok(
+                Collections.singletonMap("data", new HashSet<>(Arrays.asList("read", "write")))
+        );
+        when(managerAuthService.getUserPermissions(servletRequest)).thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<?> response = controller.getUserPermissions(servletRequest);
+
+        // Then
+        assertThat(response).isEqualTo(mockResponse);
+        verify(managerAuthService).getUserPermissions(servletRequest);
+    }
+
+    @Test
+    void getUserPermissions_ServiceReturnsError() {
+        // Given
+        ResponseEntity<?> errorResponse = ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body("Access Denied");
+        when(managerAuthService.getUserPermissions(servletRequest)).thenReturn(errorResponse);
+
+        // When
+        ResponseEntity<?> response = controller.getUserPermissions(servletRequest);
+
+        // Then
+        assertThat(response).isEqualTo(errorResponse);
+        verify(managerAuthService).getUserPermissions(servletRequest);
     }
 }

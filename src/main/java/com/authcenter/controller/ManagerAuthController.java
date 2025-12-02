@@ -15,7 +15,6 @@ import com.authcenter.aop.AuthingUserToken;
 import com.authcenter.application.casbin.ManagerAuthService;
 import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -36,14 +35,24 @@ public class ManagerAuthController {
     /**
      * 查询权限.
      * @param servletRequest request
-     * @param servletResponse response
      * @param authQueryParamDTO authQueryParamDTO
      * @return ResponseEntity
      */
     @AuthingUserToken
     @RequestMapping(value = "/query/auth", method = RequestMethod.POST)
-    public ResponseEntity checkRoleOnly(HttpServletRequest servletRequest, HttpServletResponse servletResponse,
+    public ResponseEntity checkRoleOnly(HttpServletRequest servletRequest,
                                         @Valid @RequestBody AuthQueryParamDTO authQueryParamDTO) {
-        return managerAuthService.queryAuth(authQueryParamDTO);
+        return managerAuthService.queryAuth(servletRequest, authQueryParamDTO);
+    }
+
+    /**
+     * 查询权限.
+     * @param servletRequest request
+     * @return ResponseEntity
+     */
+    @AuthingUserToken
+    @RequestMapping(value = "/user/permissions", method = RequestMethod.GET)
+    public ResponseEntity getUserPermissions(HttpServletRequest servletRequest) {
+        return managerAuthService.getUserPermissions(servletRequest);
     }
 }

@@ -17,6 +17,7 @@ import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.validator.constraints.Range;
 
 import java.util.List;
 
@@ -30,6 +31,11 @@ public class AuthQueryParamDTO {
     @Pattern(regexp = ParamValidConstant.COMMUNITY_REG, message = ParamValidConstant.VALID_MESSAGE)
     @NotNull
     private String community;
+
+    /**
+     * 排序.
+     */
+    private Boolean usernameSortAsc;
 
     /**
      * sig.
@@ -57,4 +63,18 @@ public class AuthQueryParamDTO {
      */
     @Pattern(regexp = ParamValidConstant.SUB_REG, message = ParamValidConstant.VALID_MESSAGE)
     private String sub;
+
+    /**
+     * 页码.
+     */
+    @Range(min = ParamValidConstant.PAGE_NUM_MIN, max = ParamValidConstant.PAGE_NUM_MAX,
+            message = ParamValidConstant.VALID_MESSAGE)
+    private Integer pageNum;
+
+    /**
+     * 页大小.
+     */
+    @Range(min = ParamValidConstant.PAGE_SIZE_MIN, max = ParamValidConstant.PAGE_SIZE_MAX,
+            message = ParamValidConstant.VALID_MESSAGE)
+    private Integer pageSize;
 }

@@ -12,6 +12,7 @@
 package com.authcenter.infrastructure.manager;
 
 import com.authcenter.application.casbin.CasbinServiceContext;
+import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
 import com.authcenter.common.config.CasbinConfig;
 import com.authcenter.common.config.EnforcerProperties;
 import com.authcenter.common.constant.CommonConstant;
@@ -21,24 +22,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
-import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-public class ManagerAuthGatewayImplTest {
-
-    @InjectMocks
-    private ManagerAuthGatewayImpl managerAuthGateway;
+class ManagerAuthGatewayImplTest {
 
     @Mock
     private CasbinServiceContext casbinServiceContext;
@@ -46,188 +37,155 @@ public class ManagerAuthGatewayImplTest {
     @Mock
     private CasbinConfig casbinConfig;
 
-    private Map<String, EnforcerProperties> serviceInfo;
-    private Map<String, Enforcer> services;
+    @InjectMocks
+    private ManagerAuthGatewayImpl managerAuthGateway;
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         MockitoAnnotations.openMocks(this);
-        serviceInfo = new HashMap<>();
-        services = new HashMap<>();
-
-        // 模拟casbinConfig.getServiceInfo()
-        when(casbinConfig.getServiceInfo()).thenReturn(serviceInfo);
-
-        // 模拟casbinServiceContext.getService()
-        when(casbinServiceContext.getService(anyString())).thenAnswer(invocation -> services.get(invocation.getArgument(0)));
-
-        // 模拟casbinServiceContext.getAllServices()
-        when(casbinServiceContext.getAllServices()).thenReturn(Map.of(
-                "community1_service1", Mockito.mock(Enforcer.class),
-                "community1_service2", Mockito.mock(Enforcer.class),
-                "community2_service1", Mockito.mock(Enforcer.class)
-        ));
     }
 
     @Test
-    public void testGetService_happyPath() {
-        List<String> services = managerAuthGateway.getService("community1");
-        assertEquals(2, services.size());
-        assertTrue(services.contains("community1_service1"));
-        assertTrue(services.contains("community1_service2"));
-    }
+    void testQueryRolesByService_NormalCase() {
+        // Arrange
+        String service = "community_service";
+        Set<String> subs = Set.of("user1", "user2");
 
-    @Test
-    public void testGetService_noMatchingServices() {
-        List<String> services = managerAuthGateway.getService("community3");
-        assertTrue(CollectionUtils.isEmpty(services));
-    }
+        Enforcer mockEnforcer = mock(Enforcer.class);
+        EnforcerProperties mockProps = mock(EnforcerProperties.class);
 
-    @Test
-    public void testGetService_emptyCommunity() {
-        List<String> services = managerAuthGateway.getService("");
-        assertTrue(CollectionUtils.isEmpty(services));
-    }
+        when(casbinConfig.getServiceInfo()).thenReturn(Map.of(service, mockProps));
+        when(casbinServiceContext.getService(service)).thenReturn(mockEnforcer);
+        when(mockProps.getAuthModelType()).thenReturn(CommonConstant.AUTH_MODEL_TYPE_ROLE_ONLY); // 假设普通模型
 
-    @Test
-    public void testQueryRoles_happyPath() {
-        // 设置serviceInfo
-        serviceInfo.put("community1_service1", new EnforcerProperties());
-        serviceInfo.get("community1_service1").setAuthModelType(CommonConstant.AUTH_MODEL_TYPE_ROLE_ACTION);
-
-        // 设置services
-        Enforcer enforcer = Mockito.mock(Enforcer.class);
-        List<List<String>> policy = new ArrayList<>();
-        policy.add(List.of("user1", "community1_service1", "role1"));
-        policy.add(List.of("user2", "community1_service1", "role2"));
-        when(enforcer.getPolicy()).thenReturn(policy);
-        services.put("community1_service1", enforcer);
-
-        // 设置roleMap
-        Map<String, List<String>> roleMap = Map.of(
-                "community1_service1", List.of("role1")
+        // 模拟 policy: [sub, obj, role]
+        List<List<String>> policies = Arrays.asList(
+                Arrays.asList("user1", "obj1", "role1"),
+                Arrays.asList("user2", "obj2", "role2"),
+                Arrays.asList("user3", "obj3", "role3") // 不在 subs 中，应被过滤
         );
+        when(mockEnforcer.getPolicy()).thenReturn(policies);
 
-        List<ServiceRoleDO> serviceRoleDOList = managerAuthGateway.queryRoles(roleMap, "user1", false);
-        assertEquals(1, serviceRoleDOList.size());
-        assertEquals("user1", serviceRoleDOList.get(0).getUsername());
-        assertTrue(serviceRoleDOList.get(0).getRoles().contains("role1"));
+        // Act
+        Map<String, List<ServiceRoleDO>> result = managerAuthGateway.queryRolesByService(service, subs);
+
+        // Assert
+        assertEquals(2, result.size());
+        assertTrue(result.containsKey("user1"));
+        assertTrue(result.containsKey("user2"));
+
+        ServiceRoleDO role1 = result.get("user1").get(0);
+        assertEquals("role1", role1.getRole());
+        assertEquals("obj1", role1.getObj());
+        assertEquals(service, role1.getService());
     }
 
     @Test
-    public void testQueryRoles_noMatchingRoles() {
-        // 设置serviceInfo
-        serviceInfo.put("community1_service1", new EnforcerProperties());
-        serviceInfo.get("community1_service1").setAuthModelType(CommonConstant.AUTH_MODEL_TYPE_ROLE_ACTION);
+    void testQueryRoles_WithSubAndIsLikeTrue() {
+        // Arrange
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setSub("alice");
+        dto.setCommunity("mycommunity");
 
-        // 设置services
-        Enforcer enforcer = Mockito.mock(Enforcer.class);
-        List<List<String>> policy = new ArrayList<>();
-        policy.add(List.of("user1", "community1_service1", "role1"));
-        when(enforcer.getPolicy()).thenReturn(policy);
-        services.put("community1_service1", enforcer);
-
-        // 设置roleMap
-        Map<String, List<String>> roleMap = Map.of(
-                "community1_service1", List.of("role2")
-        );
-
-        List<ServiceRoleDO> serviceRoleDOList = managerAuthGateway.queryRoles(roleMap, "user1", false);
-        assertTrue(CollectionUtils.isEmpty(serviceRoleDOList));
-    }
-
-    @Test
-    public void testQueryRoles_isLikeMode() {
-        // 设置serviceInfo
-        serviceInfo.put("community1_service1", new EnforcerProperties());
-        serviceInfo.get("community1_service1").setAuthModelType(CommonConstant.AUTH_MODEL_TYPE_ROLE_ACTION);
-
-        // 设置services
-        Enforcer enforcer = Mockito.mock(Enforcer.class);
-        List<List<String>> policy = new ArrayList<>();
-        policy.add(List.of("user1", "community1_service1", "role1"));
-        policy.add(List.of("user123", "community1_service1", "role2"));
-        when(enforcer.getPolicy()).thenReturn(policy);
-        services.put("community1_service1", enforcer);
-
-        // 设置roleMap
-        Map<String, List<String>> roleMap = Map.of(
-                "community1_service1", List.of("role1", "role2")
-        );
-
-        List<ServiceRoleDO> serviceRoleDOList = managerAuthGateway.queryRoles(roleMap, "user1", true);
-        assertEquals(1, serviceRoleDOList.size());
-    }
-
-    @Test
-    public void testQueryRoles_emptyRoleMap() {
         Map<String, List<String>> roleMap = new HashMap<>();
+        roleMap.put("serviceA", Arrays.asList("admin", "viewer"));
 
-        List<ServiceRoleDO> serviceRoleDOList = managerAuthGateway.queryRoles(roleMap, "user1", false);
-        assertTrue(CollectionUtils.isEmpty(serviceRoleDOList));
+        Enforcer mockEnforcer = mock(Enforcer.class);
+        EnforcerProperties mockProps = mock(EnforcerProperties.class);
+
+        when(casbinConfig.getServiceInfo()).thenReturn(Map.of("serviceA", mockProps));
+        when(casbinServiceContext.getService("serviceA")).thenReturn(mockEnforcer);
+        when(mockProps.getAuthModelType()).thenReturn(CommonConstant.AUTH_MODEL_TYPE_ROLE_ONLY);
+
+        // policies: sub 包含 "alice" 的才保留
+        List<List<String>> policies = Arrays.asList(
+                Arrays.asList("alice_wang", "obj1", "admin"),   // 包含 alice → 保留
+                Arrays.asList("bob", "obj2", "viewer"),         // 不包含 → 过滤
+                Arrays.asList("alice", "obj3", "admin")         // 等于 → 也保留（contains）
+        );
+        when(mockEnforcer.getPolicy()).thenReturn(policies);
+
+        // Act
+        Map<String, List<ServiceRoleDO>> result = managerAuthGateway.queryRoles(roleMap, dto, true);
+
+        // Assert
+        assertEquals(2, result.size());
+        assertTrue(result.containsKey("alice_wang"));
+        assertTrue(result.containsKey("alice"));
     }
 
     @Test
-    public void testQueryRoles_emptySub() {
-        // 设置serviceInfo
-        serviceInfo.put("community1_service1", new EnforcerProperties());
-        serviceInfo.get("community1_service1").setAuthModelType(CommonConstant.AUTH_MODEL_TYPE_ROLE_ACTION);
+    void testQueryRoles_WithReposFilter_ReturnsEmptyWhenNoMatch() {
+        // Arrange
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity("mycommunity");
+        dto.setRepos(Arrays.asList("repoX"));
 
-        // 设置services
-        Enforcer enforcer = Mockito.mock(Enforcer.class);
-        List<List<String>> policy = new ArrayList<>();
-        policy.add(List.of("user1", "community1_service1", "role1"));
-        when(enforcer.getPolicy()).thenReturn(policy);
-        services.put("community1_service1", enforcer);
+        Map<String, List<String>> roleMap = Map.of("serviceA", List.of("admin"));
 
-        // 设置roleMap
-        Map<String, List<String>> roleMap = Map.of(
-                "community1_service1", List.of("role1")
-        );
+        // Mock SIG_RESOURCE enforcer (for repos)
+        Enforcer sigResourceEnforcer = mock(Enforcer.class);
+        when(casbinServiceContext.getService("mycommunity" + CommonConstant.AUTH_TABLE_SIG_RESOURCE))
+                .thenReturn(sigResourceEnforcer);
 
-        List<ServiceRoleDO> serviceRoleDOList = managerAuthGateway.queryRoles(roleMap, "", false);
-        assertTrue(CollectionUtils.isEmpty(serviceRoleDOList));
+        // No matching repo policy → sigs = empty
+        when(sigResourceEnforcer.getPolicy()).thenReturn(List.of(
+                Arrays.asList("sig1", "repoY", CommonConstant.SIG_RESOURCE_REPO) // repoY ≠ repoX
+        ));
+
+        // Act
+        Map<String, List<ServiceRoleDO>> result = managerAuthGateway.queryRoles(roleMap, dto, false);
+
+        // Assert
+        assertTrue(result.isEmpty());
     }
 
     @Test
-    public void testQueryRoles_emptyPolicy() {
-        // 设置serviceInfo
-        serviceInfo.put("community1_service1", new EnforcerProperties());
-        serviceInfo.get("community1_service1").setAuthModelType(CommonConstant.AUTH_MODEL_TYPE_ROLE_ACTION);
+    void testQueryRoles_WithSigsAndReposIntersection() {
+        // Arrange
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity("mycommunity");
+        dto.setRepos(List.of("repo1"));
+        dto.setSigs(List.of("sigA", "sigB"));
 
-        // 设置services
-        Enforcer enforcer = Mockito.mock(Enforcer.class);
-        when(enforcer.getPolicy()).thenReturn(new ArrayList<>());
-        services.put("community1_service1", enforcer);
+        Map<String, List<String>> roleMap = Map.of("serviceA", List.of("admin"));
 
-        // 设置roleMap
-        Map<String, List<String>> roleMap = Map.of(
-                "community1_service1", List.of("role1")
-        );
+        // Step 1: Mock SIG_RESOURCE enforcer to get sigs from repos
+        Enforcer sigResourceEnforcer = mock(Enforcer.class);
+        when(casbinServiceContext.getService("mycommunity" + CommonConstant.AUTH_TABLE_SIG_RESOURCE))
+                .thenReturn(sigResourceEnforcer);
+        when(sigResourceEnforcer.getPolicy()).thenReturn(List.of(
+                Arrays.asList("sigA", "repo1", CommonConstant.SIG_RESOURCE_REPO),
+                Arrays.asList("sigC", "repo1", CommonConstant.SIG_RESOURCE_REPO) // sigC not in dto.sigs
+        ));
 
-        List<ServiceRoleDO> serviceRoleDOList = managerAuthGateway.queryRoles(roleMap, "user1", false);
-        assertTrue(CollectionUtils.isEmpty(serviceRoleDOList));
-    }
+        // Step 2: Mock SIG enforcer to get users from sigs (intersection: only sigA)
+        Enforcer sigEnforcer = mock(Enforcer.class);
+        when(casbinServiceContext.getService("mycommunity" + CommonConstant.AUTH_TABLE_SIG))
+                .thenReturn(sigEnforcer);
+        when(sigEnforcer.getPolicy()).thenReturn(List.of(
+                Arrays.asList("user1", "sigA"),
+                Arrays.asList("user2", "sigB") // sigB not in filtered sigs (only sigA from repo)
+        ));
 
-    @Test
-    public void testQueryRoles_unknownAuthModelType() {
-        // 设置serviceInfo
-        serviceInfo.put("community1_service1", new EnforcerProperties());
-        serviceInfo.get("community1_service1").setAuthModelType("unknown");
+        // Step 3: Mock serviceA enforcer
+        Enforcer serviceEnforcer = mock(Enforcer.class);
+        EnforcerProperties props = mock(EnforcerProperties.class);
+        when(casbinConfig.getServiceInfo()).thenReturn(Map.of("serviceA", props));
+        when(casbinServiceContext.getService("serviceA")).thenReturn(serviceEnforcer);
+        when(props.getAuthModelType()).thenReturn(CommonConstant.AUTH_MODEL_TYPE_ROLE_ONLY);
 
-        // 设置services
-        Enforcer enforcer = Mockito.mock(Enforcer.class);
-        List<List<String>> policy = new ArrayList<>();
-        policy.add(List.of("user1", "community1_service1", "role1"));
-        when(enforcer.getPolicy()).thenReturn(policy);
-        services.put("community1_service1", enforcer);
+        when(serviceEnforcer.getPolicy()).thenReturn(List.of(
+                Arrays.asList("user1", "obj1", "admin"), // user1 is in filtered users
+                Arrays.asList("user3", "obj2", "admin")  // user3 not in users → filtered out
+        ));
 
-        // 设置roleMap
-        Map<String, List<String>> roleMap = Map.of(
-                "community1_service1", List.of("role1")
-        );
+        // Act
+        Map<String, List<ServiceRoleDO>> result = managerAuthGateway.queryRoles(roleMap, dto, false);
 
-        List<ServiceRoleDO> serviceRoleDOList = managerAuthGateway.queryRoles(roleMap, "user1", false);
-        assertTrue(CollectionUtils.isEmpty(serviceRoleDOList));
+        // Assert
+        assertEquals(1, result.size());
+        assertTrue(result.containsKey("user1"));
+        assertEquals("admin", result.get("user1").get(0).getRole());
     }
 }

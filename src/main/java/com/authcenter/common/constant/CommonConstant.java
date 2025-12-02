@@ -39,4 +39,19 @@ public final class CommonConstant {
      * 域角色的权限模型类型.
      */
     public static final String AUTH_MODEL_TYPE_ROLE_ONLY_DOM = "role_only_dom";
+
+    /**
+     * sig权限表名.
+     */
+    public static final String AUTH_TABLE_SIG = "_sig";
+
+    /**
+     * sig_resource权限表名.
+     */
+    public static final String AUTH_TABLE_SIG_RESOURCE = "_sig_resource";
+
+    /**
+     * sig_resource repo类型.
+     */
+    public static final String SIG_RESOURCE_REPO = "repo";
 }

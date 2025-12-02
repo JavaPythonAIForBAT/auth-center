@@ -59,7 +59,7 @@ class GitcodeSigResourceServiceImplTest {
         JSONObject sig1 = new JSONObject();
         sig1.put("name", "compiler");
         sig1.put("mailing_list", "compiler@lists.osc.org");
-        sig1.put("meeting_url", "https://meet.osc.org/compiler");
+        sig1.put("meeting_url", "https://meet.example.com/compiler");
         sigList.put(sig1);
 
         JSONObject responseBody = new JSONObject();
@@ -90,9 +90,9 @@ class GitcodeSigResourceServiceImplTest {
 
             when(enforcer.getFilteredPolicy(eq(0), eq("sig-compiler"), eq(""), eq("meeting_url")))
                     .thenReturn(Collections.emptyList());
-            when(enforcer.enforce(eq("sig-compiler"), eq("https://meet.osc.org/compiler"), eq("meeting_url")))
+            when(enforcer.enforce(eq("sig-compiler"), eq("https://meet.example.com/compiler"), eq("meeting_url")))
                     .thenReturn(false);
-            when(enforcer.addPolicy(eq("sig-compiler"), eq("https://meet.osc.org/compiler"), eq("meeting_url")))
+            when(enforcer.addPolicy(eq("sig-compiler"), eq("https://meet.example.com/compiler"), eq("meeting_url")))
                     .thenReturn(true);
 
             // 执行
@@ -100,7 +100,7 @@ class GitcodeSigResourceServiceImplTest {
 
             // 验证 addPolicy 被调用
             verify(enforcer).addPolicy("sig-compiler", "compiler@lists.osc.org", "mailing_list");
-            verify(enforcer).addPolicy("sig-compiler", "https://meet.osc.org/compiler", "meeting_url");
+            verify(enforcer).addPolicy("sig-compiler", "https://meet.example.com/compiler", "meeting_url");
         }
     }
 

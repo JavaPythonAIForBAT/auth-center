@@ -23,35 +23,35 @@ public final class ParamValidConstant {
     /**
      * 社区名称正则.
      */
-    public static final String COMMUNITY_REG = "^[0-9a-zA-Z]{1,32}$";
+    public static final String COMMUNITY_REG = "^[0-9a-zA-Z_]{1,32}$";
 
     /**
      * 用户类型正则.
      */
-    public static final String SUBTYPE_REG = "^[0-9a-zA-Z]{1,32}$";
+    public static final String SUBTYPE_REG = "^[0-9a-zA-Z]{0,64}$";
 
     /**
      * 用户名称正则.
      */
-    public static final String SUB_REG = "^[0-9a-zA-Z_-]{1,100}$";
+    public static final String SUB_REG = "^[0-9a-zA-Z_-]{0,100}$";
 
     /**
      * 分页最小值.
      */
-    public static final Integer PAGE_NUM_MIN = 1;
+    public static final int PAGE_NUM_MIN = 1;
 
     /**
      * 分页最大值.
      */
-    public static final Integer PAGE_NUM_MAX = 10000;
+    public static final int PAGE_NUM_MAX = 10000;
 
     /**
      * 分页最小值.
      */
-    public static final Integer PAGE_SIZE_MIN = 10;
+    public static final int PAGE_SIZE_MIN = 10;
 
     /**
      * 分页最大值.
      */
-    public static final Integer PAGE_SIZE_MAX = 50;
+    public static final int PAGE_SIZE_MAX = 50;
 }

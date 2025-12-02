@@ -30,31 +30,20 @@ public class ServiceRoleDOTest {
 
     @Test
     public void testHappyPath() {
-        // 测试正常情况下的设置和获取
-        Set<String> roles = new HashSet<>();
-        roles.add("admin");
-        roles.add("user");
-        serviceRoleDO.setRoles(roles);
+        serviceRoleDO.setRole("admin");
         serviceRoleDO.setService("serviceA");
-        serviceRoleDO.setUsername("userA");
+        serviceRoleDO.setObj("userA");
 
-        assertEquals(roles, serviceRoleDO.getRoles());
+        assertEquals("admin", serviceRoleDO.getRole());
         assertEquals("serviceA", serviceRoleDO.getService());
-        assertEquals("userA", serviceRoleDO.getUsername());
+        assertEquals("userA", serviceRoleDO.getObj());
     }
 
     @Test
     public void testRolesNull() {
         // 测试角色为null的情况
-        serviceRoleDO.setRoles(null);
-        assertNull(serviceRoleDO.getRoles());
-    }
-
-    @Test
-    public void testRolesEmpty() {
-        // 测试角色为空集合的情况
-        serviceRoleDO.setRoles(new HashSet<>());
-        assertTrue(serviceRoleDO.getRoles().isEmpty());
+        serviceRoleDO.setRole(null);
+        assertNull(serviceRoleDO.getRole());
     }
 
     @Test
@@ -81,21 +70,21 @@ public class ServiceRoleDOTest {
     @Test
     public void testUsernameNull() {
         // 测试用户名为null的情况
-        serviceRoleDO.setUsername(null);
-        assertNull(serviceRoleDO.getUsername());
+        serviceRoleDO.setObj(null);
+        assertNull(serviceRoleDO.getObj());
     }
 
     @Test
     public void testUsernameEmpty() {
         // 测试用户名为空字符串的情况
-        serviceRoleDO.setUsername("");
-        assertEquals("", serviceRoleDO.getUsername());
+        serviceRoleDO.setObj("");
+        assertEquals("", serviceRoleDO.getObj());
     }
 
     @Test
     public void testUsernameWhitespace() {
         // 测试用户名为纯空格字符串的情况
-        serviceRoleDO.setUsername("   ");
-        assertEquals("   ", serviceRoleDO.getUsername());
+        serviceRoleDO.setObj("   ");
+        assertEquals("   ", serviceRoleDO.getObj());
     }
 }

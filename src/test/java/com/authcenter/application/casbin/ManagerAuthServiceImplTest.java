@@ -12,110 +12,199 @@
 package com.authcenter.application.casbin;
 
 import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
+import com.authcenter.application.casbin.vo.PermissionRoleOnlyVO;
 import com.authcenter.domain.manager.gateway.ManagerAuthGateway;
+import com.authcenter.domain.user.gateway.UserAuthGateway;
 import com.authcenter.infrastructure.manager.dataobject.ServiceRoleDO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-public class ManagerAuthServiceImplTest {
-
-    @InjectMocks
-    private ManagerAuthServiceImpl managerAuthService;
+@ExtendWith(MockitoExtension.class)
+class ManagerAuthServiceImplTest {
 
     @Mock
     private ManagerAuthGateway managerAuthGateway;
 
+    @Mock
+    private UserAuthGateway userAuthGateway;
+
+    @Mock
+    private HttpServletRequest servletRequest;
+
+    @InjectMocks
+    private ManagerAuthServiceImpl managerAuthService;
+
+    private static final String USERNAME = "testuser";
+    private static final String COMMUNITY = "mycommunity";
+
     @BeforeEach
-    public void setUp() {
-        MockitoAnnotations.openMocks(this);
+    void setUp() {
+        when(servletRequest.getAttribute("username")).thenReturn(USERNAME);
+    }
+
+    // -------------------------
+    // queryAuth 测试
+    // -------------------------
+
+    @Test
+    void queryAuth_NoPermission_ReturnsForbidden() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+        when(userAuthGateway.hasPermission("all_authing_authcenter", USERNAME, COMMUNITY, "admin"))
+                .thenReturn(false);
+
+        // When
+        ResponseEntity<?> response = managerAuthService.queryAuth(servletRequest, dto);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
-    // 正常路径测试：查询用户名权限时角色列表不为空
-    public void testQueryAuth_HappyPath() {
-        AuthQueryParamDTO authQueryParamDTO = new AuthQueryParamDTO();
-        authQueryParamDTO.setCommunity("testCommunity");
-        authQueryParamDTO.setSubType("username");
-        authQueryParamDTO.setSub("testUser");
-        authQueryParamDTO.setRoles(List.of("service1:role1", "service2:role2"));
+    void queryAuth_EmptyRoles_Success() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+        dto.setSub(USERNAME);
+        dto.setSubType("username");
 
-        List<ServiceRoleDO> expectedServiceRoleDOS = new ArrayList<>();
-        expectedServiceRoleDOS.add(new ServiceRoleDO());
-        expectedServiceRoleDOS.add(new ServiceRoleDO());
+        List<String> services = Arrays.asList("svc1", "svc2");
+        when(userAuthGateway.hasPermission(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(true);
+        when(managerAuthGateway.getService(COMMUNITY)).thenReturn(services);
 
-        when(managerAuthGateway.queryRoles(anyMap(), eq("testUser"), eq(false))).thenReturn(expectedServiceRoleDOS);
+        Map<String, List<ServiceRoleDO>> mockResult = new HashMap<>();
+        when(managerAuthGateway.queryRoles(anyMap(), eq(dto), eq(false)))
+                .thenReturn(mockResult);
 
-        ResponseEntity responseEntity = managerAuthService.queryAuth(authQueryParamDTO);
-        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        // When
+        ResponseEntity<?> response = managerAuthService.queryAuth(servletRequest, dto);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
-    // 正常路径测试：查询用户名权限时角色列表为空
-    public void testQueryAuth_NoRoles() {
-        AuthQueryParamDTO authQueryParamDTO = new AuthQueryParamDTO();
-        authQueryParamDTO.setCommunity("testCommunity");
-        authQueryParamDTO.setSubType("username");
-        authQueryParamDTO.setSub("testUser");
-        authQueryParamDTO.setRoles(new ArrayList<>());
+    void queryAuth_ValidRoles_Success() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+        dto.setSub(USERNAME);
+        dto.setSubType("username");
+        dto.setRoles(Arrays.asList("svc1:role1", "svc2:role2"));
 
-        List<ServiceRoleDO> expectedServiceRoleDOS = new ArrayList<>();
+        when(userAuthGateway.hasPermission(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(true);
 
-        when(managerAuthGateway.getService("testCommunity")).thenReturn(List.of("service1"));
-        when(managerAuthGateway.queryRoles(anyMap(), eq("testUser"), eq(false))).thenReturn(expectedServiceRoleDOS);
+        Map<String, List<String>> expectedRoleMap = new HashMap<>();
+        expectedRoleMap.put("svc1", Arrays.asList("role1"));
+        expectedRoleMap.put("svc2", Arrays.asList("role2"));
 
-        ResponseEntity responseEntity = managerAuthService.queryAuth(authQueryParamDTO);
-        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        Map<String, List<ServiceRoleDO>> mockResult = new HashMap<>();
+        when(managerAuthGateway.queryRoles(argThat(map -> map.equals(expectedRoleMap)), eq(dto), eq(false)))
+                .thenReturn(mockResult);
+
+        // When
+        ResponseEntity<?> response = managerAuthService.queryAuth(servletRequest, dto);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
-    // 边界测试：角色格式错误
-    public void testQueryAuth_InvalidRoleFormat() {
-        AuthQueryParamDTO authQueryParamDTO = new AuthQueryParamDTO();
-        authQueryParamDTO.setCommunity("testCommunity");
-        authQueryParamDTO.setSubType("username");
-        authQueryParamDTO.setSub("testUser");
-        authQueryParamDTO.setRoles(List.of("service1:role1", "service2role2"));
+    void queryAuth_InvalidRoleFormat_ReturnsBadRequest() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+        dto.setSub(USERNAME);
+        dto.setSubType("username");
+        dto.setRoles(Collections.singletonList("invalid_format")); // missing ':'
 
-        ResponseEntity responseEntity = managerAuthService.queryAuth(authQueryParamDTO);
-        assertEquals(HttpStatus.BAD_REQUEST, responseEntity.getStatusCode());
+        when(userAuthGateway.hasPermission(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(true);
+
+        // When
+        ResponseEntity<?> response = managerAuthService.queryAuth(servletRequest, dto);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
-    // 边界测试：子类型不支持
-    public void testQueryAuth_UnsupportedSubType() {
-        AuthQueryParamDTO authQueryParamDTO = new AuthQueryParamDTO();
-        authQueryParamDTO.setCommunity("testCommunity");
-        authQueryParamDTO.setSubType("unsupportedSubType");
-        authQueryParamDTO.setSub("testUser");
-        authQueryParamDTO.setRoles(List.of("service1:role1", "service2:role2"));
+    void queryAuth_UnsupportedSubType_ReturnsEmptyList() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+        dto.setSub(USERNAME);
+        dto.setSubType("unsupported_type");
 
-        ResponseEntity responseEntity = managerAuthService.queryAuth(authQueryParamDTO);
-        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        when(userAuthGateway.hasPermission(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(true);
+
+        // When
+        ResponseEntity<?> response = managerAuthService.queryAuth(servletRequest, dto);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List<?>) ((Map<?, ?>) response.getBody()).get("data")).isEmpty();
     }
 
     @Test
-    // 异常路径测试：网关方法抛出异常
-    public void testQueryAuth_Exception() {
-        AuthQueryParamDTO authQueryParamDTO = new AuthQueryParamDTO();
-        authQueryParamDTO.setCommunity("testCommunity");
-        authQueryParamDTO.setSubType("username");
-        authQueryParamDTO.setSub("testUser");
-        authQueryParamDTO.setRoles(List.of("service1:role1", "service2:role2"));
+    void queryAuth_ExceptionThrown_ReturnsInternalServerError() {
+        // Given
+        AuthQueryParamDTO dto = new AuthQueryParamDTO();
+        dto.setCommunity(COMMUNITY);
+        when(userAuthGateway.hasPermission(anyString(), anyString(), anyString(), anyString()))
+                .thenThrow(new RuntimeException("DB error"));
 
-        when(managerAuthGateway.queryRoles(anyMap(), eq("testUser"), eq(false))).thenThrow(new RuntimeException("test exception"));
+        // When
+        ResponseEntity<?> response = managerAuthService.queryAuth(servletRequest, dto);
 
-        ResponseEntity responseEntity = managerAuthService.queryAuth(authQueryParamDTO);
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, responseEntity.getStatusCode());
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    // -------------------------
+    // getUserPermissions 测试
+    // -------------------------
+
+    @Test
+    void getUserPermissions_Success() {
+        // Given
+        List<PermissionRoleOnlyVO> permissions = new ArrayList<>();
+        when(userAuthGateway.getRoleOnlyDetails("all_authing_authcenter", USERNAME))
+                .thenReturn(permissions);
+
+        // When
+        ResponseEntity<?> response = managerAuthService.getUserPermissions(servletRequest);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void getUserPermissions_ExceptionThrown_ReturnsInternalServerError() {
+        // Given
+        when(userAuthGateway.getRoleOnlyDetails(anyString(), anyString()))
+                .thenThrow(new RuntimeException("Casbin error"));
+
+        // When
+        ResponseEntity<?> response = managerAuthService.getUserPermissions(servletRequest);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }

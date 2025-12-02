@@ -24,11 +24,14 @@ public class AuthQueryParamDTOTest {
     public void testNormalCase() {
         AuthQueryParamDTO dto = new AuthQueryParamDTO(
                 "testCommunity",
+                true,
                 Arrays.asList("sig1", "sig2"),
                 Arrays.asList("role1", "role2"),
                 Arrays.asList("repo1", "repo2"),
                 "testSubType",
-                "testSub"
+                "testSub",
+                1,
+                10
         );
 
         assertEquals("testCommunity", dto.getCommunity());
@@ -45,11 +48,14 @@ public class AuthQueryParamDTOTest {
     public void testEmptyStrings() {
         AuthQueryParamDTO dto = new AuthQueryParamDTO(
                 "",
+                true,
                 Arrays.asList("sig1", "sig2"),
                 Arrays.asList("role1", "role2"),
                 Arrays.asList("repo1", "repo2"),
                 "",
-                ""
+                "",
+                1,
+                10
         );
 
         assertEquals("", dto.getCommunity());
@@ -65,11 +71,14 @@ public class AuthQueryParamDTOTest {
     public void testNullValues() {
         AuthQueryParamDTO dto = new AuthQueryParamDTO(
                 null,
+                true,
                 Arrays.asList("sig1", "sig2"),
                 Arrays.asList("role1", "role2"),
                 Arrays.asList("repo1", "repo2"),
                 null,
-                null
+                null,
+                1,
+                10
         );
 
         assertNull(dto.getCommunity());
@@ -85,11 +94,14 @@ public class AuthQueryParamDTOTest {
     public void testEmptyLists() {
         AuthQueryParamDTO dto = new AuthQueryParamDTO(
                 "testCommunity",
+                true,
                 Collections.emptyList(),
                 Collections.emptyList(),
                 Collections.emptyList(),
                 "testSubType",
-                "testSub"
+                "testSub",
+                1,
+                10
         );
 
         assertEquals("testCommunity", dto.getCommunity());
@@ -105,11 +117,14 @@ public class AuthQueryParamDTOTest {
     public void testSingleElementLists() {
         AuthQueryParamDTO dto = new AuthQueryParamDTO(
                 "testCommunity",
+                true,
                 Collections.singletonList("sig1"),
                 Collections.singletonList("role1"),
                 Collections.singletonList("repo1"),
                 "testSubType",
-                "testSub"
+                "testSub",
+                1,
+                10
         );
 
         assertEquals("testCommunity", dto.getCommunity());
@@ -125,11 +140,14 @@ public class AuthQueryParamDTOTest {
     public void testPageNumPageSizeNull() {
         AuthQueryParamDTO dto = new AuthQueryParamDTO(
                 "testCommunity",
+                true,
                 Arrays.asList("sig1", "sig2"),
                 Arrays.asList("role1", "role2"),
                 Arrays.asList("repo1", "repo2"),
                 "testSubType",
-                "testSub"
+                "testSub",
+                1,
+                10
         );
 
         assertEquals("testCommunity", dto.getCommunity());
@@ -145,11 +163,14 @@ public class AuthQueryParamDTOTest {
     public void testPageNumPageSizeEmpty() {
         AuthQueryParamDTO dto = new AuthQueryParamDTO(
                 "testCommunity",
+                true,
                 Arrays.asList("sig1", "sig2"),
                 Arrays.asList("role1", "role2"),
                 Arrays.asList("repo1", "repo2"),
                 "testSubType",
-                "testSub"
+                "testSub",
+                1,
+                10
         );
 
         assertEquals("testCommunity", dto.getCommunity());

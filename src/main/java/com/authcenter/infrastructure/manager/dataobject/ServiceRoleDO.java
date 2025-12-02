@@ -14,15 +14,13 @@ package com.authcenter.infrastructure.manager.dataobject;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.Set;
-
 @Setter
 @Getter
 public class ServiceRoleDO {
     /**
      * 角色.
      */
-    private Set<String> roles;
+    private String role;
 
     /**
      * 服务.
@@ -30,7 +28,7 @@ public class ServiceRoleDO {
     private String service;
 
     /**
-     * 用户名.
+     * obj.
      */
-    private String username;
+    private String obj;
 }

@@ -12,13 +12,22 @@
 package com.authcenter.application.casbin;
 
 import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 
 public interface ManagerAuthService {
     /**
      * query auth.
+     * @param servletRequest servletRequest
      * @param authQueryParamDTO authQueryParamDTO
      * @return ResponseEntity
      */
-    ResponseEntity queryAuth(AuthQueryParamDTO authQueryParamDTO);
+    ResponseEntity queryAuth(HttpServletRequest servletRequest, AuthQueryParamDTO authQueryParamDTO);
+
+    /**
+     * get user auth.
+     * @param servletRequest
+     * @return ResponseEntity
+     */
+    ResponseEntity getUserPermissions(HttpServletRequest servletRequest);
 }

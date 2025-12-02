@@ -11,10 +11,12 @@
 
 package com.authcenter.domain.manager.gateway;
 
+import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
 import com.authcenter.infrastructure.manager.dataobject.ServiceRoleDO;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public interface ManagerAuthGateway {
     /**
@@ -27,9 +29,18 @@ public interface ManagerAuthGateway {
     /**
      * 根据角色查询服务列表.
      * @param roleMap
-     * @param sub
+     * @param authQueryParamDTO
      * @param isLike
      * @return 返回角色
      */
-    List<ServiceRoleDO> queryRoles(Map<String, List<String>> roleMap, String sub, Boolean isLike);
+    Map<String, List<ServiceRoleDO>> queryRoles(Map<String, List<String>> roleMap,
+                                                AuthQueryParamDTO authQueryParamDTO, Boolean isLike);
+
+    /**
+     * 根据服务查询角色列表.
+     * @param service
+     * @param subs
+     * @return 返回角色
+     */
+    Map<String, List<ServiceRoleDO>> queryRolesByService(String service, Set<String> subs);
 }
