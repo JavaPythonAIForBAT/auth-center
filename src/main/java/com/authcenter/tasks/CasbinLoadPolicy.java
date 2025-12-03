@@ -32,6 +32,9 @@ public class CasbinLoadPolicy {
     @Qualifier("SR-Task-SchedulePool")
     private ThreadPoolTaskScheduler taskPool;
 
+    /**
+     * 定时任务服务列表.
+     */
     @Value("${cronjob.services:}")
     private String cronjobServices;
 

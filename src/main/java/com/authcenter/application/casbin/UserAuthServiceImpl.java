@@ -11,19 +11,15 @@
 
 package com.authcenter.application.casbin;
 
-import com.authcenter.application.casbin.vo.PermissionRoleDetailsVO;
 import com.authcenter.application.casbin.vo.PermissionRoleOnlyDomVO;
 import com.authcenter.application.casbin.vo.PermissionRoleOnlyVO;
 import com.authcenter.application.casbin.vo.ResourceVO;
 import com.authcenter.application.casbin.vo.ServiceRoleVO;
-import com.authcenter.common.config.CasbinConfig;
 import com.authcenter.common.config.CommunityServiceConfig;
 import com.authcenter.common.config.CommunityServiceProperties;
-import com.authcenter.common.config.EnforcerProperties;
-import com.authcenter.common.constant.CommonConstant;
 import com.authcenter.common.constant.MessageCodeConstant;
 import com.authcenter.common.utils.ResultUtil;
-import org.casbin.jcasbin.main.Enforcer;
+import com.authcenter.domain.user.gateway.UserAuthGateway;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +27,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,17 +36,14 @@ import java.util.Set;
 @Service
 public class UserAuthServiceImpl implements UserAuthService {
     /**
-     * casbin上下文.
+     * 用户权限网关.
      */
     @Autowired
-    private CasbinServiceContext casbinServiceContext;
+    private UserAuthGateway userAuthGateway;
 
     /**
-     * casbin配置.
+     * 社区服务配置.
      */
-    @Autowired
-    private CasbinConfig casbinConfig;
-
     @Autowired
     private CommunityServiceConfig communityServiceConfig;
 
@@ -68,12 +60,7 @@ public class UserAuthServiceImpl implements UserAuthService {
     public ResponseEntity hasPermission(String service, String sub, String obj, String role) {
         HashMap<String, Boolean> checkData = new HashMap<>();
         checkData.put("hasPermission", false);
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
-            return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
-        }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        boolean isAllowed = enforcerService.enforce(sub, obj, role);
-        if (!isAllowed) {
+        if (!userAuthGateway.hasPermission(service, sub, obj, role)) {
             return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
         }
         checkData.put("hasPermission", true);
@@ -94,12 +81,10 @@ public class UserAuthServiceImpl implements UserAuthService {
     public ResponseEntity hasPermissionDom(String service, String sub, String obj, String role, String domain) {
         HashMap<String, Boolean> checkData = new HashMap<>();
         checkData.put("hasPermission", false);
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        boolean isAllowed = enforcerService.enforce(sub, domain, obj, role);
-        if (!isAllowed) {
+        if (!userAuthGateway.hasPermissionDomain(service, sub, obj, role, domain)) {
             return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
         }
         checkData.put("hasPermission", true);
@@ -119,12 +104,10 @@ public class UserAuthServiceImpl implements UserAuthService {
     public ResponseEntity hasPermissionAction(String service, String sub, String obj, String action) {
         HashMap<String, Boolean> checkData = new HashMap<>();
         checkData.put("hasPermission", false);
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        boolean isAllowed = enforcerService.enforce(sub, obj, action);
-        if (!isAllowed) {
+        if (!userAuthGateway.hasPermission(service, sub, obj, action)) {
             return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
         }
         checkData.put("hasPermission", true);
@@ -140,18 +123,12 @@ public class UserAuthServiceImpl implements UserAuthService {
      */
     @Override
     public ResponseEntity getPermissions(String service, String sub) {
-        List<PermissionRoleDetailsVO> permissionRoleDetailsVOS = new ArrayList<>();
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        List<String> permissionRoleDetailsVOS = new ArrayList<>();
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", permissionRoleDetailsVOS);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-
         // 获取角色
-        List<String> roles = enforcerService.getImplicitRolesForUser(sub);
-        for (String role : roles) {
-            List<List<String>> permissions = enforcerService.getImplicitPermissionsForUser(role);
-            System.out.println(permissions.toArray());
-        }
+        permissionRoleDetailsVOS = userAuthGateway.getRoles(service, sub);
         return ResultUtil.result(HttpStatus.OK, "success", permissionRoleDetailsVOS);
     }
 
@@ -166,12 +143,11 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getRoleOnlyPermissions(String service, String sub, String obj) {
         Set<String> permissionsForUser = new HashSet<>();
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", permissionsForUser);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
         // 获取权限
-        permissionsForUser = enforcerService.getPermittedActions(sub, obj);
+        permissionsForUser = userAuthGateway.getPermissions(service, sub, obj);
         return ResultUtil.result(HttpStatus.OK, "success", permissionsForUser);
     }
 
@@ -186,19 +162,12 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getRoleOnlyUsers(String service, String obj, String role) {
         Set<String> users = new HashSet<>();
-        HashMap<String , Set<String>> userMap = new HashMap<>();
+        HashMap<String, Set<String>> userMap = new HashMap<>();
         userMap.put("userIds", users);
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", userMap);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        // 获取角色
-        List<List<String>> policys = enforcerService.getPolicy();
-        for (List<String> policy : policys) {
-            if (obj.equals(policy.get(1)) && role.equals(policy.get(2))) {
-                users.add(policy.get(0));
-            }
-        }
+        users.addAll(userAuthGateway.getRoleOnlyUsers(service, obj, role));
         return ResultUtil.result(HttpStatus.OK, "success", userMap);
     }
 
@@ -212,39 +181,26 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getRoleOnlyDetail(String service, String sub) {
         List<PermissionRoleOnlyVO> permissionActionVOS = new ArrayList<>();
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", permissionActionVOS);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        // 获取角色
-        List<List<String>> permissionsForUser = enforcerService.getPermissionsForUser(sub);
-        for (List<String> perf : permissionsForUser) {
-            PermissionRoleOnlyVO permissionRoleOnlyVO = new PermissionRoleOnlyVO();
-            permissionRoleOnlyVO.setObj(perf.get(1));
-            permissionRoleOnlyVO.setRole(perf.get(2));
-            permissionActionVOS.add(permissionRoleOnlyVO);
-        }
+        permissionActionVOS.addAll(userAuthGateway.getRoleOnlyDetails(service, sub));
         return ResultUtil.result(HttpStatus.OK, "success", permissionActionVOS);
     }
 
+    /**
+     * 获取资源详细信息.
+     * @param service 服务
+     * @param subs 对象
+     * @return
+     */
     @Override
     public ResponseEntity getDetailResource(String service, String subs) {
         Map<String, List<ResourceVO>> resourceMap = new HashMap<>();
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", resourceMap);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        List<String> subList = Arrays.stream(subs.split(",")).toList();
-        for (String sub : subList) {
-            List<List<String>> resources = enforcerService.getPermissionsForUser(sub);
-            resourceMap.putIfAbsent(sub, new ArrayList<>());
-            for (List<String> resource : resources) {
-                ResourceVO resourceVO = new ResourceVO();
-                resourceVO.setObj(resource.get(1));
-                resourceVO.setType(resource.get(2));
-                resourceMap.get(sub).add(resourceVO);
-            }
-        }
+        resourceMap = userAuthGateway.getAllResources(service, subs);
         return ResultUtil.result(HttpStatus.OK, "success", resourceMap);
     }
 
@@ -259,19 +215,10 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getRoleOnlyDomPermissions(String service, String sub, String domain) {
         List<PermissionRoleOnlyDomVO> permissionRoleOnlyDomVOS = new ArrayList<>();
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        // 获取角色
-        List<List<String>> permissionsForUser = enforcerService.getPermissionsForUserInDomain(sub, domain);
-        for (List<String> perf : permissionsForUser) {
-            PermissionRoleOnlyDomVO permissionRoleOnlyDomVO = new PermissionRoleOnlyDomVO();
-            permissionRoleOnlyDomVO.setDomain(perf.get(1));
-            permissionRoleOnlyDomVO.setObj(perf.get(2));
-            permissionRoleOnlyDomVO.setRole(perf.get(3));
-            permissionRoleOnlyDomVOS.add(permissionRoleOnlyDomVO);
-        }
+        permissionRoleOnlyDomVOS = userAuthGateway.getRoleOnlyDomPermissions(service, sub, domain);
         return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
     }
 
@@ -285,57 +232,26 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getRoleOnlyDomDetail(String service, String sub) {
         List<PermissionRoleOnlyDomVO> permissionRoleOnlyDomVOS = new ArrayList<>();
-        if (!casbinConfig.getServiceInfo().containsKey(service)) {
+        if (!userAuthGateway.isServiceValid(service)) {
             return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
         }
-        Enforcer enforcerService = casbinServiceContext.getService(service);
-        // 获取角色
-        List<List<String>> permissionsForUser = enforcerService.getPermissionsForUser(sub);
-        for (List<String> perf : permissionsForUser) {
-            PermissionRoleOnlyDomVO permissionRoleOnlyDomVO = new PermissionRoleOnlyDomVO();
-            permissionRoleOnlyDomVO.setDomain(perf.get(1));
-            permissionRoleOnlyDomVO.setObj(perf.get(2));
-            permissionRoleOnlyDomVO.setRole(perf.get(3));
-            permissionRoleOnlyDomVOS.add(permissionRoleOnlyDomVO);
-        }
+        permissionRoleOnlyDomVOS = userAuthGateway.getRoleOnlyDomDetail(service, sub);
         return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
     }
 
+    /**
+     * 获取社区服务角色.
+     * @param community 社区
+     * @param sub 用户
+     * @return 返回
+     */
     public ResponseEntity getRolesByCommunity(String community, String sub) {
         List<ServiceRoleVO> serviceRoleVOS = new ArrayList<>();
         CommunityServiceProperties serviceProperties = communityServiceConfig.getService(community);
         if (serviceProperties == null || CollectionUtils.isEmpty(serviceProperties.getServices())) {
             return ResultUtil.result(HttpStatus.OK, "success", serviceRoleVOS);
         }
-
-        for (String service : serviceProperties.getServices()) {
-            EnforcerProperties enforcerProperties = casbinConfig.getServiceInfo().get(service);
-            ServiceRoleVO serviceRoleVO = new ServiceRoleVO();
-            serviceRoleVO.setService(service);
-            serviceRoleVO.setRoles(new HashSet<>());
-            Enforcer enforcerService = casbinServiceContext.getService(service);
-            // 获取角色
-            List<List<String>> permissionsForUser = enforcerService.getPermissionsForUser(sub);
-            for (List<String> perf : permissionsForUser) {
-                switch (enforcerProperties.getAuthModelType()) {
-                    case CommonConstant.AUTH_MODEL_TYPE_ROLE_ACTION:
-                        serviceRoleVO.getRoles().add(perf.get(2));
-                        break;
-                    case CommonConstant.AUTH_MODEL_TYPE_ROLE_ONLY:
-                        serviceRoleVO.getRoles().add(perf.get(2));
-                        break;
-                    case CommonConstant.AUTH_MODEL_TYPE_ROLE_ONLY_DOM:
-                        serviceRoleVO.getRoles().add(perf.get(3));
-                        break;
-                    default:
-                        break;
-                }
-            }
-            if (serviceRoleVO.getRoles().size() > 0) {
-                serviceRoleVOS.add(serviceRoleVO);
-            }
-        }
-
+        serviceRoleVOS = userAuthGateway.getRolesByCommunity(serviceProperties, sub);
         return ResultUtil.result(HttpStatus.OK, "success", serviceRoleVOS);
     }
 }
