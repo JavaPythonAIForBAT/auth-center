@@ -12,5 +12,8 @@
 package com.authcenter.cronjob;
 
 public interface CronjobServiceInter {
+    /**
+     * Start the cronjob service.
+     */
     void start();
 }
