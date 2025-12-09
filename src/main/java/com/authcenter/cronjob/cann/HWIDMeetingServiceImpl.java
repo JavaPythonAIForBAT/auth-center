@@ -52,14 +52,12 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
     /**
      * casbin_sig服务名称.
      */
-    @Value("${enforcers.instances.cann_hwid_sig.service_name:}")
-    private String casbinSigServiceName;
+    private static final String CASBIN_SIG_SERVICE_NAME = "cann_hwid_sig";
 
     /**
      * casbin服务名称.
      */
-    @Value("${enforcers.instances.cann_hwid_meeting.service_name:}")
-    private String casbinServiceName;
+    private static final String CASBIN_SERVICE_NAME = "cann_hwid_meeting";
 
     /**
      * PMC地址.
@@ -90,13 +88,13 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
     private void syncMeetingAuth() {
         LOGGER.info("sync cann huaweiID meeting start");
         try {
-            Enforcer sigEnforcer = casbinServiceContext.getService(casbinSigServiceName);
-            List<List<String>> policy = sigEnforcer.getPolicy();
+            Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_SIG_SERVICE_NAME);
+            List<List<String>> policy = sigEnforcer.getPermissionsForUserInDomain("", CASBIN_SIG_SERVICE_NAME);
             if (CollectionUtils.isEmpty(policy)) {
                 return;
             }
             for (List<String> perf : policy) {
-                addUserAuth(perf.get(1), perf.get(0));
+                addUserAuth(perf.get(2), perf.get(0));
             }
             addPMCMembers();
         } catch (Exception e) {
@@ -152,9 +150,9 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
             if (StringUtils.isAnyBlank(sig, userName)) {
                 return;
             }
-            Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-            if (!enforcerService.enforce(userName, sig, MEETING_CREATOR)) {
-                if (enforcerService.addPolicy(userName, sig, MEETING_CREATOR)) {
+            Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+            if (!enforcerService.enforce(userName, CASBIN_SERVICE_NAME, sig, MEETING_CREATOR)) {
+                if (enforcerService.addPolicy(userName, CASBIN_SERVICE_NAME, sig, MEETING_CREATOR)) {
                     LogUtil.createLogs("system", "add auth", "auth-center",
                             "add " + userName,
                             "localhost", "success");

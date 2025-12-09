@@ -26,48 +26,6 @@ public interface UserAuthService {
     ResponseEntity hasPermission(String service, String sub, String obj, String role);
 
     /**
-     * 是否有权限(租户领域).
-     *
-     * @param service 服务
-     * @param sub 用户ID
-     * @param obj 资源对象
-     * @param role 角色
-     * @param domain 域
-     * @return 返回结果
-     */
-    ResponseEntity hasPermissionDom(String service, String sub, String obj, String role, String domain);
-
-    /**
-     * 是否有操作权限.
-     *
-     * @param service 服务
-     * @param sub 用户ID
-     * @param obj 资源对象
-     * @param action 操作动作
-     * @return 返回值
-     */
-    ResponseEntity hasPermissionAction(String service, String sub, String obj, String action);
-
-    /**
-     * 获取权限信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @return 权限信息
-     */
-    ResponseEntity getPermissions(String service, String sub);
-
-    /**
-     * 获取仅角色的权限信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @param obj 资源对象
-     * @return 权限信息
-     */
-    ResponseEntity getRoleOnlyPermissions(String service, String sub, String obj);
-
-    /**
      * 根据角色查询所有用户.
      *
      * @param service 服务
@@ -76,16 +34,6 @@ public interface UserAuthService {
      * @return 用户列表
      */
     ResponseEntity getRoleOnlyUsers(String service, String obj, String role);
-
-    /**
-     * 获取带域的角色权限信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @param domain 域
-     * @return 权限信息
-     */
-    ResponseEntity getRoleOnlyDomPermissions(String service, String sub, String domain);
 
     /**
      * 获取角色详细信息.
@@ -104,15 +52,6 @@ public interface UserAuthService {
      * @return 返回值
      */
     ResponseEntity getDetailResource(String service, String subs);
-
-    /**
-     * 获取带域角色详细信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @return 角色详情
-     */
-    ResponseEntity getRoleOnlyDomDetail(String service, String sub);
 
     /**
      * 按社区获取角色信息.

@@ -53,56 +53,6 @@ class UserAuthApiControllerTest {
     }
 
     @Test
-    void testCheckRoleOnlyDom_normalPath() {
-        // 模拟正常路径
-        String service = "service1";
-        String sub = "sub1";
-        String obj = "obj1";
-        String role = "role1";
-        String domain = "domain1";
-        ResponseEntity expectedResponse = ResponseEntity.ok("Permission granted");
-
-        when(userAuthService.hasPermissionDom(service, sub, obj, role, domain)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.checkRoleOnlyDom(service, sub, obj, role, domain);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).hasPermissionDom(service, sub, obj, role, domain);
-    }
-
-    @Test
-    void testCheckRoleAction_normalPath() {
-        // 模拟正常路径
-        String service = "service1";
-        String sub = "sub1";
-        String obj = "obj1";
-        String action = "action1";
-        ResponseEntity expectedResponse = ResponseEntity.ok("Permission granted");
-
-        when(userAuthService.hasPermissionAction(service, sub, obj, action)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.checkRoleAction(service, sub, obj, action);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).hasPermissionAction(service, sub, obj, action);
-    }
-
-    @Test
-    void testGetRoleActions_normalPath() {
-        // 模拟正常路径
-        String service = "service1";
-        String sub = "sub1";
-        ResponseEntity expectedResponse = ResponseEntity.ok("Role actions detail");
-
-        when(userAuthService.getPermissions(service, sub)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleActions(service, sub);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getPermissions(service, sub);
-    }
-
-    @Test
     void testGetRoleOnly_normalPath() {
         // 模拟正常路径
         String service = "service1";
@@ -133,22 +83,6 @@ class UserAuthApiControllerTest {
     }
 
     @Test
-    void testGetRoleOnlyPermissions_normalPath() {
-        // 模拟正常路径
-        String service = "service1";
-        String sub = "sub1";
-        String obj = "obj1";
-        ResponseEntity expectedResponse = ResponseEntity.ok("Role only permissions");
-
-        when(userAuthService.getRoleOnlyPermissions(service, sub, obj)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnly(service, sub, obj);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyPermissions(service, sub, obj);
-    }
-
-    @Test
     void testGetRoleOnlyUsers_normalPath() {
         // 模拟正常路径
         String service = "service1";
@@ -162,37 +96,6 @@ class UserAuthApiControllerTest {
 
         assertEquals(expectedResponse, response);
         verify(userAuthService, times(1)).getRoleOnlyUsers(service, obj, role);
-    }
-
-    @Test
-    void testGetRoleOnlyDom_normalPath() {
-        // 模拟正常路径
-        String service = "service1";
-        String sub = "sub1";
-        ResponseEntity expectedResponse = ResponseEntity.ok("Role only dom detail");
-
-        when(userAuthService.getRoleOnlyDomDetail(service, sub)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnlyDom(service, sub);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyDomDetail(service, sub);
-    }
-
-    @Test
-    void testGetRoleOnlyDomPermissions_normalPath() {
-        // 模拟正常路径
-        String service = "service1";
-        String sub = "sub1";
-        String domain = "domain1";
-        ResponseEntity expectedResponse = ResponseEntity.ok("Role only dom permissions");
-
-        when(userAuthService.getRoleOnlyDomPermissions(service, sub, domain)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnlyDom(service, sub, domain);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyDomPermissions(service, sub, domain);
     }
 
     @Test
@@ -230,56 +133,6 @@ class UserAuthApiControllerTest {
     }
 
     @Test
-    void testCheckRoleOnlyDom_nullparam() {
-        // 模拟空参数
-        String service = "";
-        String sub = "";
-        String obj = "";
-        String role = "";
-        String domain = "";
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.hasPermissionDom(service, sub, obj, role, domain)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.checkRoleOnlyDom(service, sub, obj, role, domain);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).hasPermissionDom(service, sub, obj, role, domain);
-    }
-
-    @Test
-    void testCheckRoleAction_nullparam() {
-        // 模拟空参数
-        String service = "";
-        String sub = "";
-        String obj = "";
-        String action = "";
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.hasPermissionAction(service, sub, obj, action)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.checkRoleAction(service, sub, obj, action);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).hasPermissionAction(service, sub, obj, action);
-    }
-
-    @Test
-    void testGetRoleActions_nullparam() {
-        // 模拟空参数
-        String service = "";
-        String sub = "";
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getPermissions(service, sub)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleActions(service, sub);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getPermissions(service, sub);
-    }
-
-    @Test
     void testGetRoleOnly_nullparam() {
         // 模拟空参数
         String service = "";
@@ -310,22 +163,6 @@ class UserAuthApiControllerTest {
     }
 
     @Test
-    void testGetRoleOnlyPermissions_nullparam() {
-        // 模拟空参数
-        String service = "";
-        String sub = "";
-        String obj = "";
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getRoleOnlyPermissions(service, sub, obj)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnly(service, sub, obj);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyPermissions(service, sub, obj);
-    }
-
-    @Test
     void testGetRoleOnlyUsers_nullparam() {
         // 模拟空参数
         String service = "";
@@ -339,37 +176,6 @@ class UserAuthApiControllerTest {
 
         assertEquals(expectedResponse, response);
         verify(userAuthService, times(1)).getRoleOnlyUsers(service, obj, role);
-    }
-
-    @Test
-    void testGetRoleOnlyDom_nullparam() {
-        // 模拟空参数
-        String service = "";
-        String sub = "";
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getRoleOnlyDomDetail(service, sub)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnlyDom(service, sub);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyDomDetail(service, sub);
-    }
-
-    @Test
-    void testGetRoleOnlyDomPermissions_nullparam() {
-        // 模拟空参数
-        String service = "";
-        String sub = "";
-        String domain = "";
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getRoleOnlyDomPermissions(service, sub, domain)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnlyDom(service, sub, domain);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyDomPermissions(service, sub, domain);
     }
 
     @Test
@@ -405,56 +211,6 @@ class UserAuthApiControllerTest {
     }
 
     @Test
-    void testCheckRoleOnlyDom_nullparam1() {
-        // 模拟参数为null
-        String service = null;
-        String sub = null;
-        String obj = null;
-        String role = null;
-        String domain = null;
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.hasPermissionDom(service, sub, obj, role, domain)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.checkRoleOnlyDom(service, sub, obj, role, domain);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).hasPermissionDom(service, sub, obj, role, domain);
-    }
-
-    @Test
-    void testCheckRoleAction_nullparam1() {
-        // 模拟参数为null
-        String service = null;
-        String sub = null;
-        String obj = null;
-        String action = null;
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.hasPermissionAction(service, sub, obj, action)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.checkRoleAction(service, sub, obj, action);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).hasPermissionAction(service, sub, obj, action);
-    }
-
-    @Test
-    void testGetRoleActions_nullparam1() {
-        // 模拟参数为null
-        String service = null;
-        String sub = null;
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getPermissions(service, sub)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleActions(service, sub);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getPermissions(service, sub);
-    }
-
-    @Test
     void testGetRoleOnly_nullparam1() {
         // 模拟参数为null
         String service = null;
@@ -485,22 +241,6 @@ class UserAuthApiControllerTest {
     }
 
     @Test
-    void testGetRoleOnlyPermissions_nullparam1() {
-        // 模拟参数为null
-        String service = null;
-        String sub = null;
-        String obj = null;
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getRoleOnlyPermissions(service, sub, obj)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnly(service, sub, obj);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyPermissions(service, sub, obj);
-    }
-
-    @Test
     void testGetRoleOnlyUsers_nullparam1() {
         // 模拟参数为null
         String service = null;
@@ -514,37 +254,6 @@ class UserAuthApiControllerTest {
 
         assertEquals(expectedResponse, response);
         verify(userAuthService, times(1)).getRoleOnlyUsers(service, obj, role);
-    }
-
-    @Test
-    void testGetRoleOnlyDom_nullparam1() {
-        // 模拟参数为null
-        String service = null;
-        String sub = null;
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getRoleOnlyDomDetail(service, sub)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnlyDom(service, sub);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyDomDetail(service, sub);
-    }
-
-    @Test
-    void testGetRoleOnlyDomPermissions_nullparam1() {
-        // 模拟参数为null
-        String service = null;
-        String sub = null;
-        String domain = null;
-        ResponseEntity expectedResponse = ResponseEntity.badRequest().body("Invalid parameters");
-
-        when(userAuthService.getRoleOnlyDomPermissions(service, sub, domain)).thenReturn(expectedResponse);
-
-        ResponseEntity response = userAuthApiController.getRoleOnlyDom(service, sub, domain);
-
-        assertEquals(expectedResponse, response);
-        verify(userAuthService, times(1)).getRoleOnlyDomPermissions(service, sub, domain);
     }
 
     @Test
