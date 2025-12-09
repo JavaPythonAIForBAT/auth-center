@@ -83,26 +83,6 @@ class UserAuthGatewayImplTest {
     }
 
     @Test
-    void isServiceValid_Exists_ReturnsTrue() {
-        String service = "svc1";
-        Map<String, EnforcerProperties> serviceInfo = new HashMap<>();
-        serviceInfo.put(service, new EnforcerProperties());
-        when(casbinConfig.getServiceInfo()).thenReturn(serviceInfo);
-
-        assertThat(userAuthGateway.isServiceValid(service)).isTrue();
-    }
-
-    @Test
-    void hasPermissionDomain_CallsEnforceWithDomain_ReturnsTrue() {
-        String service = "svc1";
-        when(casbinServiceContext.getService(service)).thenReturn(mockEnforcer);
-        when(mockEnforcer.enforce("user1", "dom1", "obj1", "role1")).thenReturn(true);
-
-        Boolean result = userAuthGateway.hasPermissionDomain(service, "user1", "obj1", "role1", "dom1");
-        assertThat(result).isTrue();
-    }
-
-    @Test
     void getRoles_ReturnsImplicitRoles() {
         String service = "svc1";
         List<String> roles = Arrays.asList("admin", "user");
@@ -111,53 +91,6 @@ class UserAuthGatewayImplTest {
 
         List<String> result = userAuthGateway.getRoles(service, "user1");
         assertThat(result).containsExactly("admin", "user");
-    }
-
-    @Test
-    void getPermissions_ReturnsPermittedActions() {
-        String service = "svc1";
-        Set<String> actions = Set.of("read", "write");
-        when(casbinServiceContext.getService(service)).thenReturn(mockEnforcer);
-        when(mockEnforcer.getPermittedActions("user1", "obj1")).thenReturn(actions);
-
-        Set<String> result = userAuthGateway.getPermissions(service, "user1", "obj1");
-        assertThat(result).containsExactlyInAnyOrder("read", "write");
-    }
-
-    @Test
-    void getRoleOnlyDomPermissions_ParsesPermissionsCorrectly() {
-        String service = "svc1";
-        String sub = "user1", domain = "dom1";
-        List<List<String>> rawPerms = List.of(
-                Arrays.asList("user1", "dom1", "obj1", "role1"),
-                Arrays.asList("user1", "dom1", "obj2", "role2")
-        );
-        when(casbinServiceContext.getService(service)).thenReturn(mockEnforcer);
-        when(mockEnforcer.getPermissionsForUserInDomain(sub, domain)).thenReturn(rawPerms);
-
-        List<PermissionRoleOnlyDomVO> result = userAuthGateway.getRoleOnlyDomPermissions(service, sub, domain);
-
-        assertThat(result).hasSize(2);
-        assertThat(result.get(0).getDomain()).isEqualTo("dom1");
-        assertThat(result.get(0).getObj()).isEqualTo("obj1");
-        assertThat(result.get(0).getRole()).isEqualTo("role1");
-    }
-
-    @Test
-    void getRoleOnlyDomDetail_ParsesAllPermissions() {
-        String service = "svc1";
-        String sub = "user1";
-        List<List<String>> rawPerms = List.of(
-                Arrays.asList("user1", "dom1", "obj1", "role1")
-        );
-        when(casbinServiceContext.getService(service)).thenReturn(mockEnforcer);
-        when(mockEnforcer.getPermissionsForUser(sub)).thenReturn(rawPerms);
-
-        List<PermissionRoleOnlyDomVO> result = userAuthGateway.getRoleOnlyDomDetail(service, sub);
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getDomain()).isEqualTo("dom1");
-        assertThat(result.get(0).getObj()).isEqualTo("obj1");
-        assertThat(result.get(0).getRole()).isEqualTo("role1");
     }
 
     @Test

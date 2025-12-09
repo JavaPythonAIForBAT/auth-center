@@ -33,39 +33,12 @@ public interface UserAuthGateway {
     Boolean hasPermission(String service, String sub, String obj, String role);
 
     /**
-     * isServiceValid.
-     * @param service
-     * @return 是否合法
-     */
-    Boolean isServiceValid(String service);
-
-    /**
-     * hasPermissionDomain.
-     * @param service
-     * @param sub
-     * @param obj
-     * @param role
-     * @param domain
-     * @return 是否有权限
-     */
-    Boolean hasPermissionDomain(String service, String sub, String obj, String role, String domain);
-
-    /**
      * getRoles.
      * @param service
      * @param sub
      * @return 角色
      */
     List<String> getRoles(String service, String sub);
-
-    /**
-     * getPermissions.
-     * @param service
-     * @param sub
-     * @param obj
-     * @return 权限
-     */
-    Set<String> getPermissions(String service, String sub, String obj);
 
     /**
      * getRoleOnlyUsers.
@@ -91,23 +64,6 @@ public interface UserAuthGateway {
      * @return 权限
      */
     Map<String, List<ResourceVO>> getAllResources(String service, String subs);
-
-    /**
-     * getRoleOnlyDomPermissions.
-     * @param service
-     * @param sub
-     * @param domain
-     * @return 权限
-     */
-    List<PermissionRoleOnlyDomVO> getRoleOnlyDomPermissions(String service, String sub, String domain);
-
-    /**
-     * getRoleOnlyDomDetail.
-     * @param service
-     * @param sub
-     * @return 权限
-     */
-    List<PermissionRoleOnlyDomVO> getRoleOnlyDomDetail(String service, String sub);
 
     /**
      *  getAllResourcesByCommunity.
