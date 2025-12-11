@@ -19,6 +19,8 @@ import java.util.Map;
 
 @Service
 public class CasbinServiceContext {
+    private static final String ALL_DOMAIN = "_all_domain";
+
     /**
      * 自动注入用户中心服务映射.
      */
@@ -32,7 +34,7 @@ public class CasbinServiceContext {
      * @return 对应的用户中心服务接口
      */
     public Enforcer getService(String type) {
-        return casbinServiceMap.get(type);
+        return casbinServiceMap.get(type.split("_")[0] + ALL_DOMAIN);
     }
 
     /**
