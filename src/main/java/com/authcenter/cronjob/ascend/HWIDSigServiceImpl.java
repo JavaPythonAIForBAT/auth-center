@@ -48,14 +48,12 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
     /**
      * ascend_gitcode_sig casbin服务名称.
      */
-    @Value("${enforcers.instances.ascend_gitcode_sig.service_name:}")
-    private String casbinSigServiceName;
+    private static final String CASBIN_SIG_SERVICE_NAME = "ascend_gitcode_sig";
 
     /**
      * ascend_hwid_sig casbin服务名称.
      */
-    @Value("${enforcers.instances.ascend_hwid_sig.service_name:}")
-    private String casbinServiceName;
+    private static final String CASBIN_SERVICE_NAME = "ascend_hwid_sig";
 
     /**
      * 工作台地址.
@@ -80,8 +78,8 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
     private void syncHwidSig() {
         LOGGER.info("sync ascend huaweiID sig start");
         try {
-            Enforcer sigEnforcer = casbinServiceContext.getService(casbinSigServiceName);
-            List<List<String>> policy = sigEnforcer.getPolicy();
+            Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_SIG_SERVICE_NAME);
+            List<List<String>> policy = sigEnforcer.getPermissionsForUserInDomain("", CASBIN_SIG_SERVICE_NAME);
             if (CollectionUtils.isEmpty(policy)) {
                 return;
             }
@@ -98,7 +96,7 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
                 hwidMap.put(gitcodeId, hwId);
             }
             for (List<String> perf : policy) {
-                addUserAuth(hwidMap.get(perf.get(0)), perf.get(1), perf.get(2));
+                addUserAuth(hwidMap.get(perf.get(0)), perf.get(2), perf.get(3));
             }
         } catch (Exception e) {
             LOGGER.error("parse ascend huaweiID sig failed: " + e.getMessage());
@@ -111,9 +109,9 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
             if (StringUtils.isAnyBlank(userName, sig, role)) {
                 return;
             }
-            Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-            if (!enforcerService.enforce(userName, sig, role)) {
-                if (enforcerService.addPolicy(userName, sig, role)) {
+            Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+            if (!enforcerService.enforce(userName, CASBIN_SERVICE_NAME, sig, role)) {
+                if (enforcerService.addPolicy(userName, CASBIN_SERVICE_NAME, sig, role)) {
                     LogUtil.createLogs("system", "add hwid sig", "auth-center",
                             "add " + userName,
                             "localhost", "success");

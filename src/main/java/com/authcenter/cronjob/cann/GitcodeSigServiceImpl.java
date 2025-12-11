@@ -59,8 +59,7 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
     /**
      * Casbin 服务名称.
      */
-    @Value("${enforcers.instances.cann_gitcode_sig.service_name:}")
-    private String casbinServiceName;
+    private static final String CASBIN_SERVICE_NAME = "cann_gitcode_sig";
 
     /**
      * 启动 Cronjob 服务.
@@ -123,9 +122,9 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
             if (StringUtils.isBlank(gitcodeId)) {
                 continue;
             }
-            Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-            if (!enforcerService.enforce(gitcodeId, sigName, SIG_COMMITTER)) {
-                if (enforcerService.addPolicy(gitcodeId, sigName, SIG_COMMITTER)) {
+            Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+            if (!enforcerService.enforce(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_COMMITTER)) {
+                if (enforcerService.addPolicy(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_COMMITTER)) {
                     LogUtil.createLogs("system", "add committer", "auth-center",
                             "add " + gitcodeId,
                             "localhost", "success");
@@ -147,9 +146,9 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
             if (StringUtils.isBlank(gitcodeId)) {
                 continue;
             }
-            Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-            if (!enforcerService.enforce(gitcodeId, sigName, SIG_MAINTAINER)) {
-                if (enforcerService.addPolicy(gitcodeId, sigName, SIG_MAINTAINER)) {
+            Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+            if (!enforcerService.enforce(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_MAINTAINER)) {
+                if (enforcerService.addPolicy(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_MAINTAINER)) {
                     LogUtil.createLogs("system", "add maintainer", "auth-center",
                             "add " + gitcodeId,
                             "localhost", "success");

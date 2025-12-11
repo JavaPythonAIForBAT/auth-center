@@ -46,53 +46,6 @@ public class UserAuthApiController {
     }
 
     /**
-     * 检查用户是否有某个角色的权限.
-     * @param service
-     * @param sub
-     * @param obj
-     * @param role
-     * @param domain
-     * @return 返回 ResponseEntity.
-     */
-    @AuthingApiToken
-    @RequestMapping(value = "/check/roleOnlyDom", method = RequestMethod.GET)
-    public ResponseEntity checkRoleOnlyDom(@RequestParam("service") String service,
-                                           @RequestParam("sub") String sub,
-                                           @RequestParam("obj") String obj, @RequestParam("role") String role,
-                                           @RequestParam("domain") String domain) {
-        return userAuthService.hasPermissionDom(service, sub, obj, role, domain);
-    }
-
-    /**
-     * 检查用户是否有某个角色的权限.
-     * @param service
-     * @param sub
-     * @param obj
-     * @param action
-     * @return 返回 ResponseEntity.
-     */
-    @AuthingApiToken
-    @RequestMapping(value = "/check/roleAction", method = RequestMethod.GET)
-    public ResponseEntity checkRoleAction(@RequestParam("service") String service,
-                                          @RequestParam("sub") String sub,
-                                          @RequestParam("obj") String obj, @RequestParam("action") String action) {
-        return userAuthService.hasPermissionAction(service, sub, obj, action);
-    }
-
-    /**
-     * 获取用户的所有权限.
-     * @param service
-     * @param sub
-     * @return 返回 ResponseEntity.
-     */
-    @AuthingApiToken
-    @RequestMapping(value = "/detail/roleActions", method = RequestMethod.GET)
-    public ResponseEntity getRoleActions(@RequestParam("service") String service,
-                                         @RequestParam("sub") String sub) {
-        return userAuthService.getPermissions(service, sub);
-    }
-
-    /**
      * 获取用户的所有权限.
      * @param service
      * @param sub
@@ -118,20 +71,6 @@ public class UserAuthApiController {
     }
 
     /**
-     * 获取用户的所有操作权限.
-     * @param service
-     * @param sub
-     * @param obj
-     * @return 返回权限
-     */
-    @AuthingApiToken
-    @RequestMapping(value = "/permission/roleOnly", method = RequestMethod.GET)
-    public ResponseEntity getRoleOnly(@RequestParam("service") String service, @RequestParam("sub") String sub,
-                                        @RequestParam("obj") String obj) {
-        return userAuthService.getRoleOnlyPermissions(service, sub, obj);
-    }
-
-    /**
      * 获取用户信息.
      * @param service
      * @param role
@@ -143,33 +82,6 @@ public class UserAuthApiController {
     public ResponseEntity getRoleOnlyUsers(@RequestParam("service") String service, @RequestParam("role") String role,
                                       @RequestParam("obj") String obj) {
         return userAuthService.getRoleOnlyUsers(service, obj, role);
-    }
-
-    /**
-     * 获取用户的所有资源权限.
-     * @param service
-     * @param sub
-     * @return 返回资源权限详情
-     */
-    @AuthingApiToken
-    @RequestMapping(value = "/detail/roleOnlyDom", method = RequestMethod.GET)
-    public ResponseEntity getRoleOnlyDom(@RequestParam("service") String service,
-                                         @RequestParam("sub") String sub) {
-        return userAuthService.getRoleOnlyDomDetail(service, sub);
-    }
-
-    /**
-     * 获取用户的所有操作权限.
-     * @param service
-     * @param sub
-     * @param domain
-     * @return 返回操作权限
-     */
-    @AuthingApiToken
-    @RequestMapping(value = "/permission/roleOnlyDom", method = RequestMethod.GET)
-    public ResponseEntity getRoleOnlyDom(@RequestParam("service") String service, @RequestParam("sub") String sub,
-                                      @RequestParam("domain") String domain) {
-        return userAuthService.getRoleOnlyDomPermissions(service, sub, domain);
     }
 
     /**
