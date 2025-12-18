@@ -19,10 +19,11 @@ import org.casbin.jcasbin.main.Enforcer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Service("ascend_hwid_meeting")
@@ -54,6 +55,17 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
     private static final String CASBIN_SERVICE_NAME = "ascend_hwid_meeting";
 
     /**
+     * 自动转化为 ascend_hwid_meeting 权限的角色列表.
+     */
+    private static final List<String> sigRoleList = Collections.unmodifiableList(new ArrayList<>() {
+        {
+            add("maintainer");
+            add("committer");
+            add("tc_member");
+        }
+    });
+
+    /**
      * 启动 ascend huaweiID meeting 权限同步.
      */
     @Override
@@ -70,7 +82,9 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
                 return;
             }
             for (List<String> perf : policy) {
-                addUserAuth(perf.get(2), perf.get(0));
+                if (sigRoleList.contains(perf.get(3))) {
+                    addUserAuth(perf.get(2), perf.get(0));
+                }
             }
         } catch (Exception e) {
             LOGGER.error("parse ascend huaweiID meeting failed: " + e.getMessage());
