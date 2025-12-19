@@ -59,6 +59,12 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
     private String sigUrl;
 
     /**
+     * tc成员信息获取.
+     */
+    @Value("${datastat.sig.tc.url:}")
+    private String sigTcUrl;
+
+    /**
      * Etherpad URL 属性名.
      */
     @Value("${ascend.meeting.etherpad.url:}")
@@ -81,6 +87,7 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
     @Override
     public void start() {
         syncSig();
+        syncTc();
     }
 
     /**
@@ -179,5 +186,36 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                         "localhost", "false");
             }
         }
+    }
+
+    private void syncTc() {
+        LOGGER.info("sync ascend gitcode sig-tc resource start");
+        try {
+            HttpResponse<JsonNode> responseUser = Unirest.get(sigTcUrl + "?community=ascend")
+                    .header("Accept", "application/json")
+                    .asJson();
+
+            JSONObject sigDatas = null;
+            if (responseUser.getStatus() == 200) {
+                sigDatas = responseUser.getBody().getObject();
+            } else {
+                LOGGER.error("get sig-tc resource info from datastat failed: " + responseUser.getBody().toString());
+                return;
+            }
+            if (!sigDatas.has("data")) {
+                LOGGER.error("sig-tc resource info is null: " + responseUser.getBody().toString());
+                return;
+            }
+            JSONArray sigList = sigDatas.getJSONArray("data");
+            for (int i = 0; i < sigList.length(); i++) {
+                String projectName = sigList.getJSONObject(i).getString("project_name");
+                projectName = "TC-" + projectName;
+                String meetingUrl = etherpadUrl + projectName;
+                saveResource(projectName, meetingUrl, SIG_MEETING_URL);
+            }
+        } catch (Exception e) {
+            LOGGER.error("parse ascend gitcode sig-tc resource failed: " + e.getMessage());
+        }
+        LOGGER.info("sync ascend gitcode sig-tc resource end");
     }
 }
