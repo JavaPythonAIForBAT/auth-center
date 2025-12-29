@@ -13,8 +13,10 @@ package com.authcenter.controller;
 
 import com.authcenter.aop.AuthingApiToken;
 import com.authcenter.application.casbin.UserAuthService;
+import com.authcenter.cronjob.SyncAuthMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -95,5 +97,16 @@ public class UserAuthApiController {
     public ResponseEntity roles(@RequestParam("sub") String sub,
                                       @RequestParam("community") String community) {
         return userAuthService.getRolesByCommunity(community, sub);
+    }
+
+    /**
+     * 同步用户权限.
+     * @param syncAuthMessage
+     * @return 返回结果
+     */
+    @AuthingApiToken
+    @RequestMapping(value = "/webhook/sync", method = RequestMethod.POST)
+    public ResponseEntity sync(@RequestBody SyncAuthMessage syncAuthMessage) {
+        return userAuthService.authSync(syncAuthMessage);
     }
 }
