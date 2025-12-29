@@ -12,6 +12,7 @@
 package com.authcenter.cronjob.cann;
 
 import com.authcenter.application.casbin.CasbinServiceContext;
+import com.authcenter.common.utils.CommonUtil;
 import com.authcenter.common.utils.LogUtil;
 import com.authcenter.cronjob.CronjobServiceInter;
 import kong.unirest.HttpResponse;
@@ -26,6 +27,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.yaml.snakeyaml.Yaml;
+
+import java.util.List;
+import java.util.Map;
 
 @Service("cann_gitcode_sig")
 public class GitcodeSigServiceImpl implements CronjobServiceInter {
@@ -45,10 +50,21 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
     private static final String SIG_COMMITTER = "committer";
 
     /**
+     * tc_member 权限.
+     */
+    private static final String SIG_PMC_MEMBER = "pmc_member";
+
+    /**
      * SIG 信息 URL.
      */
     @Value("${datastat.sig.url:}")
     private String sigUrl;
+
+    /**
+     * PMC地址.
+     */
+    @Value("${cann.gitcode.pmc.url:}")
+    private String pmcUrl;
 
     /**
      * CasbinServiceContext 对象.
@@ -67,6 +83,7 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
     @Override
     public void start() {
         syncSig();
+        addPMCMembers();
     }
 
     private void syncSig() {
@@ -93,6 +110,41 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
             LOGGER.error("parse cann gitcode sig failed: " + e.getMessage());
         }
         LOGGER.info("sync cann gitcode sig end");
+    }
+
+    private void addPMCMembers() {
+        try {
+            String pmcContent = CommonUtil.downloadFile(pmcUrl);
+            if (StringUtils.isBlank(pmcContent)) {
+                return;
+            }
+            Yaml yaml = new Yaml();
+            Map<String, List<Map<String, String>>> data = yaml.load(pmcContent);
+            if (!data.containsKey("pmc_members") || data.get("pmc_members") == null) {
+                return;
+            }
+            for (Map<String, String> pmcMember : data.get("pmc_members")) {
+                String gitcodeId = pmcMember.get("gitcode_id");
+                addTcMember("PMC", gitcodeId);
+            }
+        } catch (Exception e) {
+            LOGGER.error("parse pmc yaml failed {}", e.getMessage());
+        }
+    }
+
+    private void addTcMember(String sigName, String gitcodeId) {
+        Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+        if (!enforcerService.enforce(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_PMC_MEMBER)) {
+            if (enforcerService.addPolicy(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_PMC_MEMBER)) {
+                LogUtil.createLogs("system", "add pmc_member", "auth-center",
+                        "add " + gitcodeId,
+                        "localhost", "success");
+            } else {
+                LogUtil.createLogs("system", "add pmc_member", "auth-center",
+                        "add " + gitcodeId,
+                        "localhost", "false");
+            }
+        }
     }
 
     private void parseSigList(JSONArray sigList) {
