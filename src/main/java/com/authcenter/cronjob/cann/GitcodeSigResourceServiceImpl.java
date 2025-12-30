@@ -73,8 +73,7 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
     /**
      * Casbin 服务名属性名.
      */
-    @Value("${enforcers.instances.cann_sig_resource.service_name:}")
-    private String casbinServiceName;
+    private static final String CASBIN_SERVICE_NAME = "cann_sig_resource";
 
     /**
      * 启动时同步 SIG 信息.
@@ -120,8 +119,9 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
             if (sigList.getJSONObject(i).has(SIG_MAILING_LIST)) {
                 String mailList = sigList.getJSONObject(i).getString(SIG_MAILING_LIST);
                 if (isDeleteOthers(sigName, mailList, SIG_MAILING_LIST)) {
-                    Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-                    enforcerService.removeFilteredPolicy(0, sigName, "", SIG_MAILING_LIST);
+                    Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+                    enforcerService.removeFilteredPolicy(0, sigName, CASBIN_SERVICE_NAME,
+                            "", SIG_MAILING_LIST);
                 }
                 saveResource(sigName, mailList, SIG_MAILING_LIST);
             }
@@ -131,8 +131,9 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                     meetingUrl = etherpadUrl + sigName;
                 }
                 if (isDeleteOthers(sigName, meetingUrl, SIG_MEETING_URL)) {
-                    Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-                    enforcerService.removeFilteredPolicy(0, sigName, "", SIG_MEETING_URL);
+                    Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+                    enforcerService.removeFilteredPolicy(0, sigName, CASBIN_SERVICE_NAME,
+                            "", SIG_MEETING_URL);
                 }
                 saveResource(sigName, meetingUrl, SIG_MEETING_URL);
             }
@@ -149,9 +150,10 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
         if (StringUtils.isAnyBlank(sigName, obj, type) || "NA".equals(obj)) {
             return false;
         }
-        Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-        List<List<String>> filteredPolicy = enforcerService.getFilteredPolicy(0, sigName, "", type);
-        if (filteredPolicy.size() > 0 && !enforcerService.enforce(sigName, obj, type)) {
+        Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+        List<List<String>> filteredPolicy = enforcerService.getFilteredPolicy(0, sigName,
+                CASBIN_SERVICE_NAME, "", type);
+        if (filteredPolicy.size() > 0 && !enforcerService.enforce(sigName, CASBIN_SERVICE_NAME, obj, type)) {
             return true;
         }
         return false;
@@ -162,9 +164,9 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
             return;
         }
 
-        Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-        if (!enforcerService.enforce(sigName, obj, type)) {
-            if (enforcerService.addPolicy(sigName, obj, type)) {
+        Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+        if (!enforcerService.enforce(sigName, CASBIN_SERVICE_NAME, obj, type)) {
+            if (enforcerService.addPolicy(sigName, CASBIN_SERVICE_NAME, obj, type)) {
                 LogUtil.createLogs("system", "add sig resource", "auth-center",
                         "add " + sigName,
                         "localhost", "success");

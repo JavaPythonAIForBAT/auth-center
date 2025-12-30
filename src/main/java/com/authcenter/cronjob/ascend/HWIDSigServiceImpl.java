@@ -14,15 +14,13 @@ package com.authcenter.cronjob.ascend;
 import com.authcenter.application.casbin.CasbinServiceContext;
 import com.authcenter.common.utils.LogUtil;
 import com.authcenter.cronjob.CronjobServiceInter;
-import kong.unirest.HttpResponse;
-import kong.unirest.JsonNode;
-import kong.unirest.Unirest;
+import com.authcenter.cronjob.QueryUsers;
+import com.authcenter.cronjob.SyncAuthMessage;
 import org.apache.commons.lang3.StringUtils;
 import org.casbin.jcasbin.main.Enforcer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -48,26 +46,18 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
     /**
      * ascend_gitcode_sig casbin服务名称.
      */
-    @Value("${enforcers.instances.ascend_gitcode_sig.service_name:}")
-    private String casbinSigServiceName;
+    private static final String CASBIN_SIG_SERVICE_NAME = "ascend_gitcode_sig";
 
     /**
      * ascend_hwid_sig casbin服务名称.
      */
-    @Value("${enforcers.instances.ascend_hwid_sig.service_name:}")
-    private String casbinServiceName;
+    private static final String CASBIN_SERVICE_NAME = "ascend_hwid_sig";
 
     /**
-     * 工作台地址.
+     * 查询用户服务.
      */
-    @Value("${ascend.workbench.url:}")
-    private String workbenchUrl;
-
-    /**
-     * 工作台token.
-     */
-    @Value("${ascend.workbench.token:}")
-    private String workbenchToken;
+    @Autowired
+    private QueryUsers queryUsers;
 
     /**
      * 启动.
@@ -77,33 +67,49 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
         syncHwidSig();
     }
 
+    @Override
+    public void syncUserAuth(SyncAuthMessage message) {
+        try {
+            Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_SIG_SERVICE_NAME);
+            List<List<String>> policy = sigEnforcer.getPermissionsForUserInDomain(message.getGitcodeId(),
+                    CASBIN_SIG_SERVICE_NAME);
+            addData(policy);
+        } catch (Exception e) {
+            LOGGER.error("sync ascend huaweiID sig failed: " + e.getMessage());
+        }
+    }
+
     private void syncHwidSig() {
         LOGGER.info("sync ascend huaweiID sig start");
         try {
-            Enforcer sigEnforcer = casbinServiceContext.getService(casbinSigServiceName);
-            List<List<String>> policy = sigEnforcer.getPolicy();
-            if (CollectionUtils.isEmpty(policy)) {
-                return;
-            }
-            Map<String, String> hwidMap = new HashMap<>();
-            Set<String> gitcodeIds = new HashSet<>();
-            for (List<String> perf : policy) {
-                gitcodeIds.add(perf.get(0));
-            }
-            for (String gitcodeId : gitcodeIds) {
-                String hwId = getHwidByGitcodeId(gitcodeId);
-                if (StringUtils.isBlank(hwId)) {
-                    continue;
-                }
-                hwidMap.put(gitcodeId, hwId);
-            }
-            for (List<String> perf : policy) {
-                addUserAuth(hwidMap.get(perf.get(0)), perf.get(1), perf.get(2));
-            }
+            Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_SIG_SERVICE_NAME);
+            List<List<String>> policy = sigEnforcer.getPermissionsForUserInDomain("", CASBIN_SIG_SERVICE_NAME);
+            addData(policy);
         } catch (Exception e) {
             LOGGER.error("parse ascend huaweiID sig failed: " + e.getMessage());
         }
         LOGGER.info("sync ascend huaweiID sig end");
+    }
+
+    private void addData(List<List<String>> policy) {
+        if (CollectionUtils.isEmpty(policy)) {
+            return;
+        }
+        Map<String, String> hwidMap = new HashMap<>();
+        Set<String> gitcodeIds = new HashSet<>();
+        for (List<String> perf : policy) {
+            gitcodeIds.add(perf.get(0));
+        }
+        for (String gitcodeId : gitcodeIds) {
+            String hwId = queryUsers.getHwidByGitcodeId(gitcodeId);
+            if (StringUtils.isBlank(hwId)) {
+                continue;
+            }
+            hwidMap.put(gitcodeId, hwId);
+        }
+        for (List<String> perf : policy) {
+            addUserAuth(hwidMap.get(perf.get(0)), perf.get(2), perf.get(3));
+        }
     }
 
     private void addUserAuth(String userName, String sig, String role) {
@@ -111,9 +117,9 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
             if (StringUtils.isAnyBlank(userName, sig, role)) {
                 return;
             }
-            Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-            if (!enforcerService.enforce(userName, sig, role)) {
-                if (enforcerService.addPolicy(userName, sig, role)) {
+            Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+            if (!enforcerService.enforce(userName, CASBIN_SERVICE_NAME, sig, role)) {
+                if (enforcerService.addPolicy(userName, CASBIN_SERVICE_NAME, sig, role)) {
                     LogUtil.createLogs("system", "add hwid sig", "auth-center",
                             "add " + userName,
                             "localhost", "success");
@@ -126,26 +132,5 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
         } catch (Exception e) {
             LOGGER.error("add ascend hwid sig-{} failed {}", userName, e.getMessage());
         }
-    }
-
-    private String getHwidByGitcodeId(String gitcodeId) {
-        try {
-            HttpResponse<JsonNode> response = Unirest.get(workbenchUrl
-                            + "/profile/getUserByThird?provider=gitcode&loginName=" + gitcodeId)
-                    .header("token", workbenchToken)
-                    .asJson();
-            if (response.getStatus() == 400) {
-                // 用户没绑定gitcode
-                return null;
-            }
-            if (response.getStatus() != 200) {
-                LOGGER.error("get user failed {}", response.getBody().toString());
-                return null;
-            }
-            return response.getBody().getObject().getJSONObject("data").getString("username");
-        } catch (Exception e) {
-            LOGGER.error("get huweiId by gitcodeId-{} failed {}", gitcodeId, e.getMessage());
-        }
-        return null;
     }
 }
