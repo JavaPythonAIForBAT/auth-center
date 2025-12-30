@@ -19,6 +19,8 @@ import com.authcenter.common.config.CommunityServiceConfig;
 import com.authcenter.common.config.CommunityServiceProperties;
 import com.authcenter.common.constant.MessageCodeConstant;
 import com.authcenter.common.utils.ResultUtil;
+import com.authcenter.cronjob.SyncAuthMessage;
+import com.authcenter.cronjob.SyncPushedAuth;
 import com.authcenter.domain.user.gateway.UserAuthGateway;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -48,6 +50,12 @@ public class UserAuthServiceImpl implements UserAuthService {
     private CommunityServiceConfig communityServiceConfig;
 
     /**
+     * 同步权限.
+     */
+    @Autowired
+    private SyncPushedAuth syncPushedAuth;
+
+    /**
      * 是否有权限.
      *
      * @param service 服务
@@ -68,90 +76,6 @@ public class UserAuthServiceImpl implements UserAuthService {
     }
 
     /**
-     * 是否有权限(租户领域).
-     *
-     * @param service 服务
-     * @param sub 用户ID
-     * @param obj 资源对象
-     * @param role 角色
-     * @param domain 域
-     * @return 返回结果
-     */
-    @Override
-    public ResponseEntity hasPermissionDom(String service, String sub, String obj, String role, String domain) {
-        HashMap<String, Boolean> checkData = new HashMap<>();
-        checkData.put("hasPermission", false);
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
-        }
-        if (!userAuthGateway.hasPermissionDomain(service, sub, obj, role, domain)) {
-            return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
-        }
-        checkData.put("hasPermission", true);
-        return ResultUtil.result(HttpStatus.OK, "success", checkData);
-    }
-
-    /**
-     * 是否有操作权限.
-     *
-     * @param service 服务
-     * @param sub 用户ID
-     * @param obj 资源对象
-     * @param action 操作动作
-     * @return 返回值
-     */
-    @Override
-    public ResponseEntity hasPermissionAction(String service, String sub, String obj, String action) {
-        HashMap<String, Boolean> checkData = new HashMap<>();
-        checkData.put("hasPermission", false);
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
-        }
-        if (!userAuthGateway.hasPermission(service, sub, obj, action)) {
-            return ResultUtil.result(HttpStatus.FORBIDDEN, MessageCodeConstant.E0002, null, checkData);
-        }
-        checkData.put("hasPermission", true);
-        return ResultUtil.result(HttpStatus.OK, "success", checkData);
-    }
-
-    /**
-     * 获取权限信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @return 权限信息
-     */
-    @Override
-    public ResponseEntity getPermissions(String service, String sub) {
-        List<String> permissionRoleDetailsVOS = new ArrayList<>();
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.OK, "success", permissionRoleDetailsVOS);
-        }
-        // 获取角色
-        permissionRoleDetailsVOS = userAuthGateway.getRoles(service, sub);
-        return ResultUtil.result(HttpStatus.OK, "success", permissionRoleDetailsVOS);
-    }
-
-    /**
-     * 获取仅角色的权限信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @param obj 资源对象
-     * @return 权限信息
-     */
-    @Override
-    public ResponseEntity getRoleOnlyPermissions(String service, String sub, String obj) {
-        Set<String> permissionsForUser = new HashSet<>();
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.OK, "success", permissionsForUser);
-        }
-        // 获取权限
-        permissionsForUser = userAuthGateway.getPermissions(service, sub, obj);
-        return ResultUtil.result(HttpStatus.OK, "success", permissionsForUser);
-    }
-
-    /**
      * 根据角色查询所有用户.
      *
      * @param service 服务
@@ -164,9 +88,6 @@ public class UserAuthServiceImpl implements UserAuthService {
         Set<String> users = new HashSet<>();
         HashMap<String, Set<String>> userMap = new HashMap<>();
         userMap.put("userIds", users);
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.OK, "success", userMap);
-        }
         users.addAll(userAuthGateway.getRoleOnlyUsers(service, obj, role));
         return ResultUtil.result(HttpStatus.OK, "success", userMap);
     }
@@ -181,9 +102,6 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getRoleOnlyDetail(String service, String sub) {
         List<PermissionRoleOnlyVO> permissionActionVOS = new ArrayList<>();
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.OK, "success", permissionActionVOS);
-        }
         permissionActionVOS.addAll(userAuthGateway.getRoleOnlyDetails(service, sub));
         return ResultUtil.result(HttpStatus.OK, "success", permissionActionVOS);
     }
@@ -197,46 +115,8 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Override
     public ResponseEntity getDetailResource(String service, String subs) {
         Map<String, List<ResourceVO>> resourceMap = new HashMap<>();
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.OK, "success", resourceMap);
-        }
         resourceMap = userAuthGateway.getAllResources(service, subs);
         return ResultUtil.result(HttpStatus.OK, "success", resourceMap);
-    }
-
-    /**
-     * 获取带域的角色权限信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @param domain 域
-     * @return 权限信息
-     */
-    @Override
-    public ResponseEntity getRoleOnlyDomPermissions(String service, String sub, String domain) {
-        List<PermissionRoleOnlyDomVO> permissionRoleOnlyDomVOS = new ArrayList<>();
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
-        }
-        permissionRoleOnlyDomVOS = userAuthGateway.getRoleOnlyDomPermissions(service, sub, domain);
-        return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
-    }
-
-    /**
-     * 获取带域角色详细信息.
-     *
-     * @param service 服务ID
-     * @param sub 用户ID
-     * @return 角色详情
-     */
-    @Override
-    public ResponseEntity getRoleOnlyDomDetail(String service, String sub) {
-        List<PermissionRoleOnlyDomVO> permissionRoleOnlyDomVOS = new ArrayList<>();
-        if (!userAuthGateway.isServiceValid(service)) {
-            return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
-        }
-        permissionRoleOnlyDomVOS = userAuthGateway.getRoleOnlyDomDetail(service, sub);
-        return ResultUtil.result(HttpStatus.OK, "success", permissionRoleOnlyDomVOS);
     }
 
     /**
@@ -253,5 +133,20 @@ public class UserAuthServiceImpl implements UserAuthService {
         }
         serviceRoleVOS = userAuthGateway.getRolesByCommunity(serviceProperties, sub);
         return ResultUtil.result(HttpStatus.OK, "success", serviceRoleVOS);
+    }
+
+    /**
+     * 同步权限.
+     *
+     * @param syncAuthMessage
+     * @return 结果
+     */
+    public ResponseEntity authSync(SyncAuthMessage syncAuthMessage) {
+        boolean offer = syncPushedAuth.offer(syncAuthMessage);
+        if (offer) {
+            return ResultUtil.result(HttpStatus.OK, "success", null);
+        } else {
+            return ResultUtil.result(HttpStatus.BAD_REQUEST, MessageCodeConstant.E0001, null, null);
+        }
     }
 }

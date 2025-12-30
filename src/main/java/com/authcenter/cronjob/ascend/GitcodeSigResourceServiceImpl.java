@@ -59,6 +59,12 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
     private String sigUrl;
 
     /**
+     * tc成员信息获取.
+     */
+    @Value("${datastat.sig.tc.url:}")
+    private String sigTcUrl;
+
+    /**
      * Etherpad URL 属性名.
      */
     @Value("${ascend.meeting.etherpad.url:}")
@@ -73,8 +79,7 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
     /**
      * Casbin 服务名称属性名.
      */
-    @Value("${enforcers.instances.ascend_sig_resource.service_name:}")
-    private String casbinServiceName;
+    private static final String CASBIN_SERVICE_NAME = "ascend_sig_resource";
 
     /**
      * 启动 SIG 同步任务.
@@ -82,6 +87,7 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
     @Override
     public void start() {
         syncSig();
+        syncTc();
     }
 
     /**
@@ -123,8 +129,9 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
             if (sigList.getJSONObject(i).has(SIG_MAILING_LIST)) {
                 String mailList = sigList.getJSONObject(i).getString(SIG_MAILING_LIST);
                 if (isDeleteOthers(sigName, mailList, SIG_MAILING_LIST)) {
-                    Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-                    enforcerService.removeFilteredPolicy(0, sigName, "", SIG_MAILING_LIST);
+                    Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+                    enforcerService.removeFilteredPolicy(0, sigName, CASBIN_SERVICE_NAME,
+                            "", SIG_MAILING_LIST);
                 }
                 saveResource(sigName, mailList, SIG_MAILING_LIST);
             }
@@ -134,8 +141,9 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                     meetingUrl = etherpadUrl + sigName;
                 }
                 if (isDeleteOthers(sigName, meetingUrl, SIG_MEETING_URL)) {
-                    Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-                    enforcerService.removeFilteredPolicy(0, sigName, "", SIG_MEETING_URL);
+                    Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+                    enforcerService.removeFilteredPolicy(0, sigName, CASBIN_SERVICE_NAME,
+                            "", SIG_MEETING_URL);
                 }
                 saveResource(sigName, meetingUrl, SIG_MEETING_URL);
             }
@@ -152,9 +160,10 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
         if (StringUtils.isAnyBlank(sigName, obj, type) || "NA".equals(obj)) {
             return false;
         }
-        Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-        List<List<String>> filteredPolicy = enforcerService.getFilteredPolicy(0, sigName, "", type);
-        if (filteredPolicy.size() > 0 && !enforcerService.enforce(sigName, obj, type)) {
+        Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+        List<List<String>> filteredPolicy = enforcerService.getFilteredPolicy(0, sigName,
+                CASBIN_SERVICE_NAME, "", type);
+        if (filteredPolicy.size() > 0 && !enforcerService.enforce(sigName, CASBIN_SERVICE_NAME, obj, type)) {
             return true;
         }
         return false;
@@ -165,9 +174,9 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
             return;
         }
 
-        Enforcer enforcerService = casbinServiceContext.getService(casbinServiceName);
-        if (!enforcerService.enforce(sigName, obj, type)) {
-            if (enforcerService.addPolicy(sigName, obj, type)) {
+        Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+        if (!enforcerService.enforce(sigName, CASBIN_SERVICE_NAME, obj, type)) {
+            if (enforcerService.addPolicy(sigName, CASBIN_SERVICE_NAME, obj, type)) {
                 LogUtil.createLogs("system", "add sig resource", "auth-center",
                         "add " + sigName,
                         "localhost", "success");
@@ -177,5 +186,36 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                         "localhost", "false");
             }
         }
+    }
+
+    private void syncTc() {
+        LOGGER.info("sync ascend gitcode sig-tc resource start");
+        try {
+            HttpResponse<JsonNode> responseUser = Unirest.get(sigTcUrl + "?community=ascend")
+                    .header("Accept", "application/json")
+                    .asJson();
+
+            JSONObject sigDatas = null;
+            if (responseUser.getStatus() == 200) {
+                sigDatas = responseUser.getBody().getObject();
+            } else {
+                LOGGER.error("get sig-tc resource info from datastat failed: " + responseUser.getBody().toString());
+                return;
+            }
+            if (!sigDatas.has("data")) {
+                LOGGER.error("sig-tc resource info is null: " + responseUser.getBody().toString());
+                return;
+            }
+            JSONArray sigList = sigDatas.getJSONArray("data");
+            for (int i = 0; i < sigList.length(); i++) {
+                String projectName = sigList.getJSONObject(i).getString("project_name");
+                projectName = "TC-" + projectName;
+                String meetingUrl = etherpadUrl + projectName;
+                saveResource(projectName, meetingUrl, SIG_MEETING_URL);
+            }
+        } catch (Exception e) {
+            LOGGER.error("parse ascend gitcode sig-tc resource failed: " + e.getMessage());
+        }
+        LOGGER.info("sync ascend gitcode sig-tc resource end");
     }
 }

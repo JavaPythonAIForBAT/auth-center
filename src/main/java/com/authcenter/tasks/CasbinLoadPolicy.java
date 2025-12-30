@@ -60,6 +60,9 @@ public class CasbinLoadPolicy {
     private synchronized void loadPolicy() {
         for (String service : casbinConfig.getServiceInfo().keySet()) {
             Enforcer enforcerService = casbinServiceContext.getService(service);
+            if (enforcerService == null) {
+                continue;
+            }
             enforcerService.loadPolicy();
         }
     }
