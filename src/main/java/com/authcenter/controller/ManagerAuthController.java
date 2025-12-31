@@ -21,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RequestMapping(value = "/auth-manager")
@@ -54,5 +55,17 @@ public class ManagerAuthController {
     @RequestMapping(value = "/user/permissions", method = RequestMethod.GET)
     public ResponseEntity getUserPermissions(HttpServletRequest servletRequest) {
         return managerAuthService.getUserPermissions(servletRequest);
+    }
+
+    @AuthingUserToken
+    @RequestMapping(value = "/query/sigs", method = RequestMethod.GET)
+    public ResponseEntity getSigs(@RequestParam("community") String community) {
+        return managerAuthService.getSigs(community);
+    }
+
+    @AuthingUserToken
+    @RequestMapping(value = "/query/repos", method = RequestMethod.GET)
+    public ResponseEntity getRepos(@RequestParam("community") String community) {
+        return managerAuthService.getRepos(community);
     }
 }

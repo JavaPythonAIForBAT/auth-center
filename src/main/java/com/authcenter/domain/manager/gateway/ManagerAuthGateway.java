@@ -12,6 +12,7 @@
 package com.authcenter.domain.manager.gateway;
 
 import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
+import com.authcenter.application.casbin.vo.PermissionRoleOnlyVO;
 import com.authcenter.infrastructure.manager.dataobject.ServiceRoleDO;
 
 import java.util.List;
@@ -37,10 +38,18 @@ public interface ManagerAuthGateway {
                                                 AuthQueryParamDTO authQueryParamDTO, Boolean isLike);
 
     /**
-     * 根据服务查询角色列表.
-     * @param service
-     * @param subs
+     * 根据服务查询repo.
+     * @param community
+     * @param sigs
      * @return 返回角色
      */
-    Map<String, List<ServiceRoleDO>> queryRolesByService(String service, Set<String> subs);
+    Map<String, Set<String>> getRepos(String community, Set<String> sigs);
+
+    Set<String> getAllSigs(String community);
+
+    Set<String> getAllRepos(String community);
+
+    List<PermissionRoleOnlyVO> getPermissionAction(String service, String sub);
+
+    Boolean hasPermission(String table, String sub, String obj, String role);
 }

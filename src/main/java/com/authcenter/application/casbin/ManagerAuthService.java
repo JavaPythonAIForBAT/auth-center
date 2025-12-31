@@ -30,4 +30,8 @@ public interface ManagerAuthService {
      * @return ResponseEntity
      */
     ResponseEntity getUserPermissions(HttpServletRequest servletRequest);
+
+    ResponseEntity getSigs(String community);
+
+    ResponseEntity getRepos(String community);
 }
