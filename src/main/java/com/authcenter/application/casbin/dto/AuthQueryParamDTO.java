@@ -35,6 +35,7 @@ public class AuthQueryParamDTO {
     /**
      * 排序.
      */
+    @NotNull
     private Boolean usernameSortAsc;
 
     /**
@@ -55,6 +56,7 @@ public class AuthQueryParamDTO {
     /**
      * 子类型.
      */
+    @NotNull
     @Pattern(regexp = ParamValidConstant.SUBTYPE_REG, message = ParamValidConstant.VALID_MESSAGE)
     private String subType;
 
@@ -67,6 +69,7 @@ public class AuthQueryParamDTO {
     /**
      * 页码.
      */
+    @NotNull
     @Range(min = ParamValidConstant.PAGE_NUM_MIN, max = ParamValidConstant.PAGE_NUM_MAX,
             message = ParamValidConstant.VALID_MESSAGE)
     private Integer pageNum;
@@ -74,6 +77,7 @@ public class AuthQueryParamDTO {
     /**
      * 页大小.
      */
+    @NotNull
     @Range(min = ParamValidConstant.PAGE_SIZE_MIN, max = ParamValidConstant.PAGE_SIZE_MAX,
             message = ParamValidConstant.VALID_MESSAGE)
     private Integer pageSize;

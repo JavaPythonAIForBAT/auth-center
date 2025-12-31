@@ -13,36 +13,35 @@ package com.authcenter.infrastructure.manager;
 
 import com.authcenter.application.casbin.CasbinServiceContext;
 import com.authcenter.application.casbin.dto.AuthQueryParamDTO;
-import com.authcenter.common.config.CasbinConfig;
-import com.authcenter.common.config.EnforcerProperties;
+import com.authcenter.application.casbin.vo.PermissionRoleOnlyVO;
 import com.authcenter.common.constant.CommonConstant;
 import com.authcenter.domain.manager.gateway.ManagerAuthGateway;
 import com.authcenter.infrastructure.manager.dataobject.ServiceRoleDO;
 import org.apache.commons.lang3.StringUtils;
 import org.casbin.jcasbin.main.Enforcer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Repository
 public class ManagerAuthGatewayImpl implements ManagerAuthGateway {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ManagerAuthGatewayImpl.class);
+
     /**
      * casbin上下文.
      */
     @Autowired
     private CasbinServiceContext casbinServiceContext;
-
-    /**
-     * casbin配置.
-     */
-    @Autowired
-    private CasbinConfig casbinConfig;
 
     /**
      * 获取服务列表.
@@ -65,7 +64,7 @@ public class ManagerAuthGatewayImpl implements ManagerAuthGateway {
                                                        AuthQueryParamDTO authQueryParamDTO, Boolean isLike) {
         Map<String, List<ServiceRoleDO>> serviceRoleVOList = new HashMap<>();
         String sub = authQueryParamDTO.getSub();
-        List<String> users = new ArrayList<>();
+        Set<String> users = new HashSet<>();
         if (!CollectionUtils.isEmpty(authQueryParamDTO.getSigs())
                 || !CollectionUtils.isEmpty(authQueryParamDTO.getRepos())) {
             users = getFilterUsers(authQueryParamDTO);
@@ -73,44 +72,61 @@ public class ManagerAuthGatewayImpl implements ManagerAuthGateway {
                 return serviceRoleVOList;
             }
         }
-        for (String service : roleMap.keySet()) {
-            EnforcerProperties enforcerProperties = casbinConfig.getServiceInfo().get(service);
-            Enforcer enforcerService = casbinServiceContext.getService(service);
-            // 获取角色
-            List<List<String>> permissionsForUser = enforcerService.getPolicy();
-
+        Enforcer enforcerService = casbinServiceContext.getService(authQueryParamDTO.getCommunity());
+        List<List<String>> permissionsForUser = enforcerService.getPolicy();
+        if (!CollectionUtils.isEmpty(roleMap)) {
+            Set<String> roleUsers = new HashSet<>();
             for (List<String> perf : permissionsForUser) {
-                if (StringUtils.isNotBlank(sub) && isLike && !perf.get(0).contains(sub)) {
-                    continue;
-                } else if (StringUtils.isNotBlank(sub) && !isLike && !perf.get(0).equals(sub)) {
-                    continue;
-                } else if (!users.isEmpty() && !users.contains(perf.get(0))) {
+                if (!roleMap.containsKey(perf.get(1))) {
                     continue;
                 }
-                ServiceRoleDO serviceRoleDO = perf2ServiceRoleDO(perf, enforcerProperties.getAuthModelType());
-                if (!CollectionUtils.isEmpty(roleMap.get(service))
-                        && !roleMap.get(service).contains(serviceRoleDO.getRole())) {
-                    continue;
+                if (roleMap.get(perf.get(1)).contains(perf.get(3))) {
+                    roleUsers.add(perf.get(0));
                 }
-                serviceRoleVOList.putIfAbsent(perf.get(0), new ArrayList<>());
-                serviceRoleDO.setService(service);
-                serviceRoleVOList.get(perf.get(0)).add(serviceRoleDO);
             }
+            if (roleUsers.isEmpty()) {
+                return serviceRoleVOList;
+            }
+            if (!users.isEmpty()) {
+                users.retainAll(roleUsers);
+            } else {
+                users = roleUsers;
+            }
+            if (users.isEmpty()) {
+                return serviceRoleVOList;
+            }
+        }
+        StringBuilder sigService = new StringBuilder();
+        sigService.append(authQueryParamDTO.getCommunity()).append("_").append(authQueryParamDTO.getSubType());
+        for (List<String> perf : permissionsForUser) {
+            if (!perf.get(1).startsWith(sigService.toString())) {
+                continue;
+            }
+            if (StringUtils.isNotBlank(sub) && isLike && !perf.get(0).contains(sub)) {
+                continue;
+            } else if (StringUtils.isNotBlank(sub) && !isLike && !perf.get(0).equals(sub)) {
+                continue;
+            } else if (!users.isEmpty() && !users.contains(perf.get(0))) {
+                continue;
+            }
+            ServiceRoleDO serviceRoleDO = perf2ServiceRoleDO(perf);
+            serviceRoleVOList.putIfAbsent(perf.get(0), new ArrayList<>());
+            serviceRoleVOList.get(perf.get(0)).add(serviceRoleDO);
         }
         return serviceRoleVOList;
     }
 
-    private List<String> getFilterUsers(AuthQueryParamDTO authQueryParamDTO) {
+    private Set<String> getFilterUsers(AuthQueryParamDTO authQueryParamDTO) {
         List<String> sigs = new ArrayList<>();
-        List<String> users = new ArrayList<>();
+        Set<String> users = new HashSet<>();
+        String sigResourceService = authQueryParamDTO.getCommunity() + CommonConstant.AUTH_TABLE_SIG_RESOURCE;
+        Enforcer enforcerService = casbinServiceContext.getService(authQueryParamDTO.getCommunity());
         if (!CollectionUtils.isEmpty(authQueryParamDTO.getRepos())) {
-            Enforcer enforcerService = casbinServiceContext.getService(
-                    authQueryParamDTO.getCommunity().split("_")[0] + CommonConstant.AUTH_TABLE_SIG_RESOURCE);
             // 获取角色
-            List<List<String>> permissionsForUser = enforcerService.getPolicy();
+            List<List<String>> permissionsForUser = enforcerService.getFilteredPolicy(0, "",
+                    sigResourceService, "", CommonConstant.SIG_RESOURCE_REPO);
             for (List<String> perf : permissionsForUser) {
-                if (!CommonConstant.SIG_RESOURCE_REPO.equals(perf.get(2))
-                        || !authQueryParamDTO.getRepos().contains(perf.get(1))) {
+                if (!authQueryParamDTO.getRepos().contains(perf.get(2))) {
                     continue;
                 }
                 sigs.add(perf.get(0));
@@ -126,15 +142,17 @@ public class ManagerAuthGatewayImpl implements ManagerAuthGateway {
                 sigs = sigs.stream().filter(sig -> authQueryParamDTO.getSigs().contains(sig)).toList();
             }
         }
+        // sig或者repo不存在
         if (sigs.isEmpty()) {
             return users;
         }
-        Enforcer enforcerService = casbinServiceContext.getService(
-                authQueryParamDTO.getCommunity() + CommonConstant.AUTH_TABLE_SIG);
-        // 获取角色
-        List<List<String>> permissionsForUser = enforcerService.getPolicy();
+        StringBuilder sigService = new StringBuilder();
+        sigService.append(authQueryParamDTO.getCommunity()).append("_").append(authQueryParamDTO.getSubType())
+                .append(CommonConstant.AUTH_TABLE_SIG);
+        List<List<String>> permissionsForUser = enforcerService.getFilteredPolicy(0, "",
+                sigService.toString(), "", "");
         for (List<String> perf : permissionsForUser) {
-            if (!sigs.contains(perf.get(1))) {
+            if (!sigs.contains(perf.get(2))) {
                 continue;
             }
             users.add(perf.get(0));
@@ -143,47 +161,78 @@ public class ManagerAuthGatewayImpl implements ManagerAuthGateway {
     }
 
     /**
-     * 根据服务查询角色列表.
-     * @param service
-     * @param subs
+     * 查询repos.
+     * @param community
+     * @param sigs
      * @return 返回角色
      */
     @Override
-    public Map<String, List<ServiceRoleDO>> queryRolesByService(String service, Set<String> subs) {
-        Map<String, List<ServiceRoleDO>> serviceRoleVOMap = new HashMap<>();
-        if (CollectionUtils.isEmpty(subs)) {
-            return serviceRoleVOMap;
+    public Map<String, Set<String>> getRepos(String community, Set<String> sigs) {
+        Map<String, Set<String>> sigRepoMap = new HashMap<>();
+        if (CollectionUtils.isEmpty(sigs)) {
+            return sigRepoMap;
         }
-        EnforcerProperties enforcerProperties = casbinConfig.getServiceInfo().get(service);
-        Enforcer enforcerService = casbinServiceContext.getService(service);
+        Enforcer enforcerService = casbinServiceContext.getService(community);
         // 获取角色
-        List<List<String>> permissionsForUser = enforcerService.getPolicy();
+        List<List<String>> permissionsForUser = enforcerService.getPermissionsForUserInDomain("", community
+                + CommonConstant.AUTH_TABLE_SIG_RESOURCE);
 
         for (List<String> perf : permissionsForUser) {
-            if (!subs.contains(perf.get(0))) {
+            if (!sigs.contains(perf.get(0)) || !CommonConstant.SIG_RESOURCE_REPO.equals(perf.get(3))) {
                 continue;
             }
-            serviceRoleVOMap.putIfAbsent(perf.get(0), new ArrayList<>());
-            ServiceRoleDO serviceRoleDO = perf2ServiceRoleDO(perf, enforcerProperties.getAuthModelType());
-            serviceRoleDO.setService(service);
-            serviceRoleVOMap.get(perf.get(0)).add(serviceRoleDO);
+            sigRepoMap.putIfAbsent(perf.get(0), new HashSet<>());
+            sigRepoMap.get(perf.get(0)).add(perf.get(2));
         }
-        return serviceRoleVOMap;
+        return sigRepoMap;
     }
 
-    private ServiceRoleDO perf2ServiceRoleDO(List<String> perf, String modelType) {
-        String role = "";
-        String obj = "";
-        if (CommonConstant.AUTH_MODEL_TYPE_ROLE_ONLY_DOM.equals(modelType)) {
-            role = perf.get(3);
-            obj = perf.get(2);
-        } else {
-            role = perf.get(2);
-            obj = perf.get(1);
+    @Override
+    public Set<String> getAllSigs(String community) {
+        Enforcer enforcerService = casbinServiceContext.getService(community);
+        List<List<String>> sigList = enforcerService.getFilteredPolicy(0, "", community
+                + CommonConstant.AUTH_TABLE_SIG_RESOURCE, "", "");
+        return sigList.stream().map(s -> s.get(0)).collect(Collectors.toSet());
+    }
+
+    @Override
+    public Set<String> getAllRepos(String community) {
+        Enforcer enforcerService = casbinServiceContext.getService(community);
+        List<List<String>> repoList = enforcerService.getFilteredPolicy(0, "", community
+                + CommonConstant.AUTH_TABLE_SIG_RESOURCE, "", CommonConstant.SIG_RESOURCE_REPO);
+        return repoList.stream().map(s -> s.get(2)).collect(Collectors.toSet());
+    }
+
+    public Boolean hasPermission(String table, String sub, String obj, String role) {
+        Enforcer enforcerService = casbinServiceContext.getAllServices().get(table);
+        if (enforcerService == null) {
+            return false;
         }
+        return enforcerService.enforce(sub, obj, role);
+    }
+
+    public List<PermissionRoleOnlyVO> getPermissionAction(String service, String sub) {
+        List<PermissionRoleOnlyVO> permissionActionVOS = new ArrayList<>();
+        Enforcer enforcerService = casbinServiceContext.getAllServices().get(service);
+        if (enforcerService == null) {
+            return permissionActionVOS;
+        }
+        // 获取角色
+        List<List<String>> permissionsForUser = enforcerService.getPermissionsForUser(sub);
+        for (List<String> perf : permissionsForUser) {
+            PermissionRoleOnlyVO permissionRoleOnlyVO = new PermissionRoleOnlyVO();
+            permissionRoleOnlyVO.setObj(perf.get(1));
+            permissionRoleOnlyVO.setRole(perf.get(2));
+            permissionActionVOS.add(permissionRoleOnlyVO);
+        }
+        return permissionActionVOS;
+    }
+
+    private ServiceRoleDO perf2ServiceRoleDO(List<String> perf) {
         ServiceRoleDO serviceRoleDO = new ServiceRoleDO();
-        serviceRoleDO.setRole(role);
-        serviceRoleDO.setObj(obj);
+        serviceRoleDO.setRole(perf.get(3));
+        serviceRoleDO.setObj(perf.get(2));
+        serviceRoleDO.setService(perf.get(1));
         return serviceRoleDO;
     }
 }
