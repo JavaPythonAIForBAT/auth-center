@@ -21,6 +21,7 @@ import org.casbin.jcasbin.main.Enforcer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -48,6 +49,18 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
      */
     @Autowired
     private QueryUsers queryUsers;
+
+    /**
+     * 工作台地址.
+     */
+    @Value("${workbench.url:}")
+    private String workbenchUrl;
+
+    /**
+     * 工作台token.
+     */
+    @Value("${workbench.token:}")
+    private String workbenchToken;
 
     /**
      * casbin-sig服务名称.
@@ -101,7 +114,7 @@ public class HWIDSigServiceImpl implements CronjobServiceInter {
             gitcodeIds.add(perf.get(0));
         }
         for (String gitcodeId : gitcodeIds) {
-            String hwId = queryUsers.getHwidByGitcodeId(gitcodeId);
+            String hwId = queryUsers.getHwidByGitcodeId(gitcodeId, workbenchUrl, workbenchToken);
             if (StringUtils.isBlank(hwId)) {
                 continue;
             }
