@@ -27,27 +27,17 @@ public class QueryUsers {
     private static final Logger LOGGER = LoggerFactory.getLogger(QueryUsers.class);
 
     /**
-     * 工作台地址.
-     */
-    @Value("${workbench.url:}")
-    private String workbenchUrl;
-
-    /**
-     * 工作台token.
-     */
-    @Value("${workbench.token:}")
-    private String workbenchToken;
-
-    /**
      * 获取用户ID.
      * @param gitcodeId
+     * @param url
+     * @param token
      * @return 用户ID
      */
-    public String getHwidByGitcodeId(String gitcodeId) {
+    public String getHwidByGitcodeId(String gitcodeId, String url, String token) {
         try {
-            HttpResponse<JsonNode> response = Unirest.get(workbenchUrl
+            HttpResponse<JsonNode> response = Unirest.get(url
                             + "/profile/getUserByThird?provider=gitcode&loginName=" + gitcodeId)
-                    .header("token", workbenchToken)
+                    .header("token", token)
                     .asJson();
             if (response.getStatus() == 400) {
                 // 用户没绑定gitcode
