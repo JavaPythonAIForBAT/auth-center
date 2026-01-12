@@ -97,7 +97,7 @@ public class QueryUsers {
      * @param sk
      * @return 用户ID
      */
-    public Map<String, String> getAuthingIdByGitcodeIds(List<String> gitcodeIds, String url, String ak, String sk) {
+    public Map<String, String> getAuthingNameByGitcodeIds(List<String> gitcodeIds, String url, String ak, String sk) {
         try {
             Map<String, String> gitcodeUUIDMap = new HashMap<>();
             for (String gitcodeId : gitcodeIds) {
@@ -110,7 +110,7 @@ public class QueryUsers {
                 return new HashMap<>();
             }
             String token = getToken(ak, sk, url);
-            Map<String, String> result = getAuthingIdByThirdId(gitcodeUUIDMap.keySet(), token, url, "gitcodeIds");
+            Map<String, String> result = getAuthingNameByThirdId(gitcodeUUIDMap.keySet(), token, url, "gitcodeIds");
             Map<String, String> userIdMap = new HashMap<>();
             for (String uuid : result.keySet()) {
                 userIdMap.put(gitcodeUUIDMap.get(uuid), result.get(uuid));
@@ -130,7 +130,7 @@ public class QueryUsers {
      * @param sk
      * @return 用户ID
      */
-    public Map<String, String> getAuthingIdByGiteeIds(List<String> giteeIds, String url, String ak, String sk) {
+    public Map<String, String> getAuthingNameByGiteeIds(List<String> giteeIds, String url, String ak, String sk) {
         try {
             Map<String, String> giteeUUIDMap = new HashMap<>();
             for (String giteeId : giteeIds) {
@@ -143,7 +143,7 @@ public class QueryUsers {
                 return new HashMap<>();
             }
             String token = getToken(ak, sk, url);
-            Map<String, String> result = getAuthingIdByThirdId(giteeUUIDMap.keySet(), token, url, "giteeIds");
+            Map<String, String> result = getAuthingNameByThirdId(giteeUUIDMap.keySet(), token, url, "giteeIds");
             Map<String, String> userIdMap = new HashMap<>();
             for (String uuid : result.keySet()) {
                 userIdMap.put(giteeUUIDMap.get(uuid), result.get(uuid));
@@ -242,7 +242,7 @@ public class QueryUsers {
         return null;
     }
 
-    private Map<String, String> getAuthingIdByThirdId(Set<String> thirdIds, String token, String authingUrl,
+    private Map<String, String> getAuthingNameByThirdId(Set<String> thirdIds, String token, String authingUrl,
                                                       String type) {
         Map<String, String> result = new HashMap<>();
         try {
@@ -262,10 +262,10 @@ public class QueryUsers {
             for (int i = 0; i < data.length(); i++) {
                 String userIdInIdp = data.getJSONObject(i).has("userIdInIdp") ?
                         data.getJSONObject(i).getString("userIdInIdp") : "";
-                String userId = data.getJSONObject(i).has("userId") ?
-                        data.getJSONObject(i).getString("userId") : "";
-                if (!StringUtils.isAnyBlank(userIdInIdp, userId)) {
-                    result.put(userIdInIdp, userId);
+                String username = data.getJSONObject(i).has("username") ?
+                        data.getJSONObject(i).getString("username") : "";
+                if (!StringUtils.isAnyBlank(userIdInIdp, username)) {
+                    result.put(userIdInIdp, username);
                 }
             }
         } catch (Exception e) {
