@@ -17,13 +17,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.stereotype.Component;
 
 /**
  * 实现了 ApplicationRunner 接口的 InitController 类，用于初始化控制器.
  */
-@RestController
-public class InitController implements ApplicationRunner {
+@Component
+public class InitTaskRunner implements ApplicationRunner {
     /**
      * 服务https证书路径.
      */

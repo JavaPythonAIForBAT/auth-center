@@ -11,32 +11,19 @@
 
 package com.authcenter;
 
-import com.authcenter.cronjob.CronjobTaskInit;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-@ComponentScan(basePackages = {"com.authcenter.*"})
 public class AuthCenterApplication {
-    /**
-     * CronjobTaskInit instance.
-     */
-    @Autowired
-    private CronjobTaskInit cronjobTaskInit;
-
     /**
      * Main method for the Java application.
      *
      * @param args Command-line arguments
      */
     public static void main(String[] args) {
-        ConfigurableApplicationContext context = SpringApplication.run(AuthCenterApplication.class, args);
-        CronjobTaskInit task = (CronjobTaskInit) context.getBean(CronjobTaskInit.class);
-        task.execArgs();
+        SpringApplication.run(AuthCenterApplication.class, args);
     }
 }
