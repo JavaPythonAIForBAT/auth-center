@@ -21,6 +21,11 @@ public class SyncAuthMessage {
     String gitcodeId;
 
     /**
+     * giteeId.
+     */
+    String giteeId;
+
+    /**
      * 社区名.
      */
     String community;
