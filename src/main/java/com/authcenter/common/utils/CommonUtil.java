@@ -12,6 +12,7 @@
 package com.authcenter.common.utils;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.util.CollectionUtils;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -22,6 +23,8 @@ import java.net.URL;
 import java.security.DrbgParameters;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class CommonUtil {
     private CommonUtil() {
@@ -112,5 +115,27 @@ public final class CommonUtil {
 
         connection.disconnect();
         return content.toString();
+    }
+
+    /**
+     * 数组切片.
+     *
+     * @param originList 元数据
+     * @param chunkSize 切片大小
+     * @return 返回值
+     */
+    public static List<List<String>> splitList(List<String> originList, int chunkSize) {
+        List<List<String>> splits = new ArrayList<>();
+        if (CollectionUtils.isEmpty(originList)) {
+            return splits;
+        }
+        for (int i = 0; i < originList.size(); i += chunkSize) {
+            List<String> chunk = new ArrayList<>();
+            for (int j = i; j < Math.min(i + chunkSize, originList.size()); j++) {
+                chunk.add(originList.get(j));
+            }
+            splits.add(chunk);
+        }
+        return splits;
     }
 }

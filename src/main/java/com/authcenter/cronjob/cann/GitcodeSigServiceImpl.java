@@ -154,11 +154,11 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
         for (int i = 0; i < sigList.length(); i++) {
             String sigName = sigList.getJSONObject(i).getString("name");
             sigName = "sig-" + sigName;
-            if (sigList.getJSONObject(i).has("committers")) {
+            if (sigList.getJSONObject(i).has("committers") && !sigList.getJSONObject(i).isNull("committers")) {
                 JSONArray committers = sigList.getJSONObject(i).getJSONArray("committers");
                 parseCommitters(sigName, committers);
             }
-            if (sigList.getJSONObject(i).has("maintainers")) {
+            if (sigList.getJSONObject(i).has("maintainers") && !sigList.getJSONObject(i).isNull("maintainers")) {
                 JSONArray maintainers = sigList.getJSONObject(i).getJSONArray("maintainers");
                 parseMaintainers(sigName, maintainers);
             }
