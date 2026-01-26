@@ -48,6 +48,11 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
     private static final String SIG_MEETING_URL = "meeting_url";
 
     /**
+     * SIG 会议链接属性名.
+     */
+    private static final String SIG_MEETING_WHITEBOARD_URL = "meeting_whiteboard_url";
+
+    /**
      * SIG 仓库列表属性名.
      */
     private static final String SIG_REPOS = "repos";
@@ -125,7 +130,22 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                 }
                 saveResource(sigName, mailList, SIG_MAILING_LIST);
             }
-            if (sigList.getJSONObject(i).has(SIG_MEETING_URL) && !sigList.getJSONObject(i).isNull(SIG_MEETING_URL)) {
+            boolean isWhiteBoard = false;
+            if (sigList.getJSONObject(i).has(SIG_MEETING_WHITEBOARD_URL)) {
+                String meetingUrl = sigList.getJSONObject(i).getString(SIG_MEETING_WHITEBOARD_URL);
+                if (StringUtils.isBlank(meetingUrl) || "NA".equals(meetingUrl)) {
+                    meetingUrl = etherpadUrl + sigName;
+                }
+                if (isDeleteOthers(sigName, meetingUrl, SIG_MEETING_URL)) {
+                    Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
+                    enforcerService.removeFilteredPolicy(0, sigName, CASBIN_SERVICE_NAME,
+                            "", SIG_MEETING_URL);
+                }
+                saveResource(sigName, meetingUrl, SIG_MEETING_URL);
+                isWhiteBoard = true;
+            }
+            if (!isWhiteBoard && sigList.getJSONObject(i).has(SIG_MEETING_URL)
+                    && !sigList.getJSONObject(i).isNull(SIG_MEETING_URL)) {
                 String meetingUrl = sigList.getJSONObject(i).getString(SIG_MEETING_URL);
                 if (StringUtils.isBlank(meetingUrl) || "NA".equals(meetingUrl)) {
                     meetingUrl = etherpadUrl + sigName;
