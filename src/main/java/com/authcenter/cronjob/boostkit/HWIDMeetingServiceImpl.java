@@ -6,7 +6,7 @@
  IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR
  PURPOSE.
  See the Mulan PSL v2 for more details.
- Create: 2025
+ Create: 2026
 */
 
 package com.authcenter.cronjob.boostkit;
@@ -60,13 +60,13 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
     /**
      * 工作台地址.
      */
-    @Value("${workbench.url:}")
+    @Value("${boostkit.workbench.url:}")
     private String workbenchUrl;
 
     /**
      * 工作台token.
      */
-    @Value("${workbench.token:}")
+    @Value("${boostkit.workbench.token:}")
     private String workbenchToken;
 
     /**
@@ -91,7 +91,6 @@ public class HWIDMeetingServiceImpl implements CronjobServiceInter {
         {
             add("maintainer");
             add("committer");
-            add("pmc_member");
         }
     });
 
