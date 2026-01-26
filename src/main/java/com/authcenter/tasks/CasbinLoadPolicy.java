@@ -12,7 +12,6 @@
 package com.authcenter.tasks;
 
 import com.authcenter.application.casbin.CasbinServiceContext;
-import com.authcenter.common.config.CasbinConfig;
 import jakarta.annotation.PostConstruct;
 import org.apache.commons.lang3.StringUtils;
 import org.casbin.jcasbin.main.Enforcer;
@@ -39,12 +38,6 @@ public class CasbinLoadPolicy {
     private String cronjobServices;
 
     /**
-     * casbin配置.
-     */
-    @Autowired
-    private CasbinConfig casbinConfig;
-
-    /**
      * casbin上下文.
      */
     @Autowired
@@ -58,8 +51,7 @@ public class CasbinLoadPolicy {
     }
 
     private synchronized void loadPolicy() {
-        for (String service : casbinConfig.getServiceInfo().keySet()) {
-            Enforcer enforcerService = casbinServiceContext.getService(service);
+        for (Enforcer enforcerService : casbinServiceContext.getAllServices().values()) {
             if (enforcerService == null) {
                 continue;
             }

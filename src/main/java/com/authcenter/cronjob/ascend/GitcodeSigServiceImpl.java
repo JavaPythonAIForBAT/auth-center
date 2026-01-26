@@ -135,13 +135,13 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
                 List<String> tcMemberList = new ArrayList<>();
                 List<String> sigNameList = new ArrayList<>();
                 sigNameList.add(projectName);
-                if (sigList.getJSONObject(i).has("tc_members")) {
+                if (sigList.getJSONObject(i).has("tc_members") && !sigList.getJSONObject(i).isNull("tc_members")) {
                     JSONArray tcMembers = sigList.getJSONObject(i).getJSONArray("tc_members");
                     for (int j = 0; j < tcMembers.length(); j++) {
                         tcMemberList.add(tcMembers.getJSONObject(j).getString("user_login"));
                     }
                 }
-                if (sigList.getJSONObject(i).has("sig_names")) {
+                if (sigList.getJSONObject(i).has("sig_names") && !sigList.getJSONObject(i).isNull("sig_names")) {
                     JSONArray sigNames = sigList.getJSONObject(i).getJSONArray("sig_names");
                     for (int j = 0; j < sigNames.length(); j++) {
                         sigNameList.add("sig-" + sigNames.getString(j));
@@ -181,11 +181,11 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
         for (int i = 0; i < sigList.length(); i++) {
             String sigName = sigList.getJSONObject(i).getString("name");
             sigName = "sig-" + sigName;
-            if (sigList.getJSONObject(i).has("committers")) {
+            if (sigList.getJSONObject(i).has("committers") && !sigList.getJSONObject(i).isNull("committers")) {
                 JSONArray committers = sigList.getJSONObject(i).getJSONArray("committers");
                 parseCommitters(sigName, committers);
             }
-            if (sigList.getJSONObject(i).has("maintainers")) {
+            if (sigList.getJSONObject(i).has("maintainers") && !sigList.getJSONObject(i).isNull("maintainers")) {
                 JSONArray maintainers = sigList.getJSONObject(i).getJSONArray("maintainers");
                 parseMaintainers(sigName, maintainers);
             }

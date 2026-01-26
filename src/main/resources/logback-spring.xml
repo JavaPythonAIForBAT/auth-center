@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- 引用 Spring Boot 默认的控制台 appender -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- 关键：设置 jCasbin 的日志级别为 ERROR -->
+    <logger name="org.casbin" level="ERROR" />
+
+    <!-- 根日志级别保持 INFO（不影响其他组件） -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
