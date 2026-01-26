@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 @Component
 public class CronjobTaskInit {
@@ -66,10 +66,18 @@ public class CronjobTaskInit {
         if (StringUtils.isBlank(cronjobServices)) {
             return new ArrayList<>();
         }
-        String[] splits = cronjobServices.split(",");
-        return Arrays.stream(splits).filter(
-                s -> !StringUtils.isBlank(StringUtils.trimToEmpty(s))
-        ).collect(Collectors.toList());
+        Set<String> allServices = cronjobServiceContext.getAllServices();
+
+        List<String> splits = Arrays.stream(cronjobServices.split(",")).toList();
+        List<String> serviceList = new ArrayList<>();
+        for (String split : splits) {
+            for (String service : allServices) {
+                if (service.contains(split)) {
+                    serviceList.add(service);
+                }
+            }
+        }
+        return serviceList;
     }
 
     /**

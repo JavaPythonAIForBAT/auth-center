@@ -121,7 +121,7 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
         for (int i = 0; i < sigList.length(); i++) {
             String sigName = sigList.getJSONObject(i).getString("name");
             sigName = "sig-" + sigName;
-            if (sigList.getJSONObject(i).has(SIG_MAILING_LIST)) {
+            if (sigList.getJSONObject(i).has(SIG_MAILING_LIST) && !sigList.getJSONObject(i).isNull(SIG_MAILING_LIST)) {
                 String mailList = sigList.getJSONObject(i).getString(SIG_MAILING_LIST);
                 if (isDeleteOthers(sigName, mailList, SIG_MAILING_LIST)) {
                     Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
@@ -144,7 +144,8 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                 saveResource(sigName, meetingUrl, SIG_MEETING_URL);
                 isWhiteBoard = true;
             }
-            if (!isWhiteBoard && sigList.getJSONObject(i).has(SIG_MEETING_URL)) {
+            if (!isWhiteBoard && sigList.getJSONObject(i).has(SIG_MEETING_URL)
+                    && !sigList.getJSONObject(i).isNull(SIG_MEETING_URL)) {
                 String meetingUrl = sigList.getJSONObject(i).getString(SIG_MEETING_URL);
                 if (StringUtils.isBlank(meetingUrl) || "NA".equals(meetingUrl)) {
                     meetingUrl = etherpadUrl + sigName;
@@ -156,7 +157,7 @@ public class GitcodeSigResourceServiceImpl implements CronjobServiceInter {
                 }
                 saveResource(sigName, meetingUrl, SIG_MEETING_URL);
             }
-            if (sigList.getJSONObject(i).has(SIG_REPOS)) {
+            if (sigList.getJSONObject(i).has(SIG_REPOS) && !sigList.getJSONObject(i).isNull(SIG_REPOS)) {
                 JSONArray repos = sigList.getJSONObject(i).getJSONArray(SIG_REPOS);
                 for (int j = 0; j < repos.length(); j++) {
                     saveResource(sigName, repos.getString(j), CommonConstant.SIG_RESOURCE_REPO);
