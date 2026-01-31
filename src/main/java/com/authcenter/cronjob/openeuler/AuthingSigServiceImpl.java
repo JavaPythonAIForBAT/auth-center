@@ -95,6 +95,8 @@ public class AuthingSigServiceImpl implements CronjobServiceInter {
     @Override
     public void syncUserAuth(SyncAuthMessage message) {
         try {
+            LOGGER.error("-------sync-------");
+            LOGGER.error("--------------" + message.toString());
             if (StringUtils.isNotBlank(message.getGitcodeId())) {
                 Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_GITCODE_SERVICE_NAME);
                 List<List<String>> policy = sigEnforcer.getPermissionsForUserInDomain(message.getGitcodeId(),

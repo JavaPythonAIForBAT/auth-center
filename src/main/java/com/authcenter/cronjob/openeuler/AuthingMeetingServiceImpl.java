@@ -117,6 +117,8 @@ public class AuthingMeetingServiceImpl implements CronjobServiceInter {
     @Override
     public void syncUserAuth(SyncAuthMessage message) {
         try {
+            LOGGER.error("-------sync-------");
+            LOGGER.error("--------------" + message.toString());
             Map<String, String> authingMap = new HashMap<>();
             List<List<String>> policy = new ArrayList<>();
             if (StringUtils.isNotBlank(message.getGitcodeId())) {
