@@ -21,10 +21,10 @@ import org.springframework.mock.env.MockEnvironment;
 
 import static org.mockito.Mockito.*;
 
-public class InitControllerTest {
+public class InitTaskRunnerTest {
 
     @InjectMocks
-    private InitController initController;
+    private InitTaskRunner initTaskRunner;
 
     @Mock
     private MockEnvironment mockEnvironment;
@@ -41,6 +41,6 @@ public class InitControllerTest {
         String applicationPath = "/path/to/application.yaml";
         mockEnvironment.setProperty("APPLICATION_PATH", applicationPath);
 
-        initController.run(mock(ApplicationArguments.class));
+        initTaskRunner.run(mock(ApplicationArguments.class));
     }
 }
