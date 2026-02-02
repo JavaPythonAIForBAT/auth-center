@@ -11,6 +11,7 @@
 
 package com.authcenter.application.casbin;
 
+import com.authcenter.cronjob.SyncAuthMessage;
 import org.springframework.http.ResponseEntity;
 
 public interface UserAuthService {
@@ -61,4 +62,11 @@ public interface UserAuthService {
      * @return 角色信息
      */
     ResponseEntity getRolesByCommunity(String community, String sub);
+
+    /**
+     * 同步社区用户权限.
+     * @param syncAuthMessage
+     * @return 同步结果
+     */
+    ResponseEntity authSync(SyncAuthMessage syncAuthMessage);
 }

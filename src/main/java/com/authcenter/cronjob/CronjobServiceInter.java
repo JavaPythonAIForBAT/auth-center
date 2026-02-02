@@ -16,4 +16,7 @@ public interface CronjobServiceInter {
      * Start the cronjob service.
      */
     void start();
+
+
+    default void syncUserAuth(SyncAuthMessage message) {}
 }
