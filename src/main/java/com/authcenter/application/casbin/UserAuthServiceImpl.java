@@ -19,6 +19,8 @@ import com.authcenter.common.config.CommunityServiceConfig;
 import com.authcenter.common.config.CommunityServiceProperties;
 import com.authcenter.common.constant.MessageCodeConstant;
 import com.authcenter.common.utils.ResultUtil;
+import com.authcenter.cronjob.SyncAuthMessage;
+import com.authcenter.cronjob.SyncPushedAuth;
 import com.authcenter.domain.user.gateway.UserAuthGateway;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -46,6 +48,12 @@ public class UserAuthServiceImpl implements UserAuthService {
      */
     @Autowired
     private CommunityServiceConfig communityServiceConfig;
+
+    /**
+     * 同步权限.
+     */
+    @Autowired
+    private SyncPushedAuth syncPushedAuth;
 
     /**
      * 是否有权限.
@@ -125,5 +133,20 @@ public class UserAuthServiceImpl implements UserAuthService {
         }
         serviceRoleVOS = userAuthGateway.getRolesByCommunity(serviceProperties, sub);
         return ResultUtil.result(HttpStatus.OK, "success", serviceRoleVOS);
+    }
+
+    /**
+     * 同步权限.
+     *
+     * @param syncAuthMessage
+     * @return 结果
+     */
+    public ResponseEntity authSync(SyncAuthMessage syncAuthMessage) {
+        boolean offer = syncPushedAuth.offer(syncAuthMessage);
+        if (offer) {
+            return ResultUtil.result(HttpStatus.OK, "success", null);
+        } else {
+            return ResultUtil.result(HttpStatus.BAD_REQUEST, MessageCodeConstant.E0001, null, null);
+        }
     }
 }
