@@ -47,7 +47,7 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
     /**
      * SIG 信息 URL.
      */
-    @Value("${datastat.sig.url:}")
+    @Value("${datastat.sig.info.url:}")
     private String sigUrl;
 
     /**
@@ -101,12 +101,14 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
         }
         for (int i = 0; i < sigList.length(); i++) {
             String sigName = sigList.getJSONObject(i).getString("name");
-            if (sigList.getJSONObject(i).has("committers")) {
-                JSONArray committers = sigList.getJSONObject(i).getJSONArray("committers");
+            if (sigList.getJSONObject(i).has("committer_info")
+                    && !sigList.getJSONObject(i).isNull("committer_info")) {
+                JSONArray committers = sigList.getJSONObject(i).getJSONArray("committer_info");
                 parseCommitters(sigName, committers);
             }
-            if (sigList.getJSONObject(i).has("maintainers")) {
-                JSONArray maintainers = sigList.getJSONObject(i).getJSONArray("maintainers");
+            if (sigList.getJSONObject(i).has("maintainer_info")
+                    && !sigList.getJSONObject(i).isNull("maintainer_info")) {
+                JSONArray maintainers = sigList.getJSONObject(i).getJSONArray("maintainer_info");
                 parseMaintainers(sigName, maintainers);
             }
         }
@@ -117,21 +119,28 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
             return;
         }
         for (int j = 0; j < committers.length(); j++) {
-            String gitcodeId = committers.getString(j);
-            if (StringUtils.isBlank(gitcodeId)) {
-                continue;
+            JSONObject jsonObject = committers.getJSONObject(j);
+            String gitcodeId = "";
+            if (jsonObject.has("atomgit_id") && !jsonObject.isNull("atomgit_id")) {
+                gitcodeId = jsonObject.getString("atomgit_id");
             }
-            Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
-            if (!enforcerService.enforce(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_COMMITTER)) {
-                if (enforcerService.addPolicy(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_COMMITTER)) {
-                    LogUtil.createLogs("system", "add committer", "auth-center",
-                            "add " + gitcodeId,
-                            "localhost", "success");
-                } else {
-                    LogUtil.createLogs("system", "add committer", "auth-center",
-                            "add " + gitcodeId,
-                            "localhost", "false");
-                }
+            if (!StringUtils.isBlank(gitcodeId)) {
+                saveCommitter(CASBIN_SERVICE_NAME, sigName, gitcodeId);
+            }
+        }
+    }
+
+    private void saveCommitter(String service ,String sigName, String gitcodeId) {
+        Enforcer enforcerService = casbinServiceContext.getService(service);
+        if (!enforcerService.enforce(gitcodeId, service, sigName, SIG_COMMITTER)) {
+            if (enforcerService.addPolicy(gitcodeId, service, sigName, SIG_COMMITTER)) {
+                LogUtil.createLogs("system", "add committer", "auth-center",
+                        "add " + gitcodeId,
+                        "localhost", "success");
+            } else {
+                LogUtil.createLogs("system", "add committer", "auth-center",
+                        "add " + gitcodeId,
+                        "localhost", "false");
             }
         }
     }
@@ -141,21 +150,31 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
             return;
         }
         for (int j = 0; j < maintainers.length(); j++) {
-            String gitcodeId = maintainers.getString(j);
+            JSONObject jsonObject = maintainers.getJSONObject(j);
+            String gitcodeId = "";
+            if (jsonObject.has("atomgit_id") && !jsonObject.isNull("atomgit_id")) {
+                gitcodeId = jsonObject.getString("atomgit_id");
+            }
             if (StringUtils.isBlank(gitcodeId)) {
                 continue;
             }
-            Enforcer enforcerService = casbinServiceContext.getService(CASBIN_SERVICE_NAME);
-            if (!enforcerService.enforce(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_MAINTAINER)) {
-                if (enforcerService.addPolicy(gitcodeId, CASBIN_SERVICE_NAME, sigName, SIG_MAINTAINER)) {
-                    LogUtil.createLogs("system", "add maintainer", "auth-center",
-                            "add " + gitcodeId,
-                            "localhost", "success");
-                } else {
-                    LogUtil.createLogs("system", "add maintainer", "auth-center",
-                            "add " + gitcodeId,
-                            "localhost", "false");
-                }
+            if (!StringUtils.isBlank(gitcodeId)) {
+                saveMaintainer(CASBIN_SERVICE_NAME, sigName, gitcodeId);
+            }
+        }
+    }
+
+    private void saveMaintainer(String service ,String sigName, String gitcodeId) {
+        Enforcer enforcerService = casbinServiceContext.getService(service);
+        if (!enforcerService.enforce(gitcodeId, service, sigName, SIG_MAINTAINER)) {
+            if (enforcerService.addPolicy(gitcodeId, service, sigName, SIG_MAINTAINER)) {
+                LogUtil.createLogs("system", "add maintainer", "auth-center",
+                        "add " + gitcodeId,
+                        "localhost", "success");
+            } else {
+                LogUtil.createLogs("system", "add maintainer", "auth-center",
+                        "add " + gitcodeId,
+                        "localhost", "false");
             }
         }
     }
