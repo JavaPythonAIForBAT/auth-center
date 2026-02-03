@@ -6,7 +6,7 @@
  IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR
  PURPOSE.
  See the Mulan PSL v2 for more details.
- Create: 2025
+ Create: 2026
 */
 
 package com.authcenter.cronjob.mindspore;
@@ -84,7 +84,7 @@ public class AuthingMeetingServiceImpl implements CronjobServiceInter {
     /**
      * casbin-sig服务名称.
      */
-    private static final String CASBIN_GITCODE_SERVICE_NAME = "openeuler_gitcode_sig";
+    private static final String CASBIN_GITCODE_SERVICE_NAME = "mindspore_gitcode_sig";
 
     /**
      * mindspore_authing_meeting casbin 服务名称.
