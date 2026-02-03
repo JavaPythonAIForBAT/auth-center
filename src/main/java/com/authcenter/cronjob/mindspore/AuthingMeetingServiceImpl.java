@@ -12,17 +12,27 @@
 package com.authcenter.cronjob.mindspore;
 
 import com.authcenter.application.casbin.CasbinServiceContext;
+import com.authcenter.common.utils.CommonUtil;
 import com.authcenter.common.utils.LogUtil;
 import com.authcenter.cronjob.CronjobServiceInter;
+import com.authcenter.cronjob.QueryUsers;
+import com.authcenter.cronjob.SyncAuthMessage;
 import org.apache.commons.lang3.StringUtils;
 import org.casbin.jcasbin.main.Enforcer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service("mindspore_authing_meeting")
 public class AuthingMeetingServiceImpl implements CronjobServiceInter {
@@ -43,14 +53,53 @@ public class AuthingMeetingServiceImpl implements CronjobServiceInter {
     private CasbinServiceContext casbinServiceContext;
 
     /**
-     * mindspore_authing_sig casbin 服务名称.
+     * 查询用户服务.
      */
-    private static final String CASBIN_HWID_SIG_SERVICE_NAME = "mindspore_authing_sig";
+    @Autowired
+    private QueryUsers queryUsers;
+
+    /**
+     * 地址.
+     */
+    @Value("${mindspore.authing.url:}")
+    private String authingUrl;
+
+    /**
+     * appID.
+     */
+    @Value("${mindspore.authing.app:}")
+    private String appID;
+
+    /**
+     * appID.
+     */
+    @Value("${mindspore.authing.secret:}")
+    private String secret;
+
+    /**
+     * casbin 服务名称.
+     */
+    private static final String CASBIN_SIG_SERVICE_NAME = "mindspore_authing_sig";
+
+    /**
+     * casbin-sig服务名称.
+     */
+    private static final String CASBIN_GITCODE_SERVICE_NAME = "openeuler_gitcode_sig";
 
     /**
      * mindspore_authing_meeting casbin 服务名称.
      */
     private static final String CASBIN_SERVICE_NAME = "mindspore_authing_meeting";
+
+    /**
+     * 自动转化为权限的角色列表.
+     */
+    private static final List<String> sigRoleList = Collections.unmodifiableList(new ArrayList<>() {
+        {
+            add("maintainer");
+            add("committer");
+        }
+    });
 
     /**
      * 启动 mindspore huaweiID meeting 权限同步.
@@ -60,21 +109,57 @@ public class AuthingMeetingServiceImpl implements CronjobServiceInter {
         syncMeetingAuth();
     }
 
-    private void syncMeetingAuth() {
-        LOGGER.info("sync mindspore huaweiID meeting start");
+    @Override
+    public void syncUserAuth(SyncAuthMessage message) {
         try {
-            Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_HWID_SIG_SERVICE_NAME);
-            List<List<String>> policy = sigEnforcer.getPermissionsForUserInDomain("", CASBIN_HWID_SIG_SERVICE_NAME);
+            Map<String, String> authingMap = new HashMap<>();
+            List<List<String>> policy = new ArrayList<>();
+            if (StringUtils.isNotBlank(message.getGitcodeId())) {
+                Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_GITCODE_SERVICE_NAME);
+                List<List<String>> policyGitcode = sigEnforcer.getPermissionsForUserInDomain(message.getGitcodeId(),
+                        CASBIN_GITCODE_SERVICE_NAME);
+                if (CollectionUtils.isEmpty(policyGitcode)) {
+                    return;
+                }
+                Set<String> gitcodeIds = new HashSet<>();
+                for (List<String> perf : policyGitcode) {
+                    gitcodeIds.add(perf.get(0));
+                }
+                List<List<String>> idSplit = CommonUtil.splitList(gitcodeIds.stream().toList(), 50);
+                for (List<String> ids : idSplit) {
+                    Map<String, String> authingId = queryUsers.getAuthingNameByGitcodeIds(ids, authingUrl, appID, secret);
+                    authingMap.putAll(authingId);
+                }
+                policy.addAll(policyGitcode);
+            }
+
+            for (List<String> perf : policy) {
+                if (sigRoleList.contains(perf.get(3))) {
+                    addUserAuth(perf.get(2), authingMap.get(perf.get(0)));
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("sync mindspore authing meeting failed: " + e.getMessage());
+        }
+    }
+
+    private void syncMeetingAuth() {
+        LOGGER.info("sync mindspore authing meeting start");
+        try {
+            Enforcer sigEnforcer = casbinServiceContext.getService(CASBIN_SIG_SERVICE_NAME);
+            List<List<String>> policy = sigEnforcer.getPermissionsForUserInDomain("", CASBIN_SIG_SERVICE_NAME);
             if (CollectionUtils.isEmpty(policy)) {
                 return;
             }
             for (List<String> perf : policy) {
-                addUserAuth(perf.get(2), perf.get(0));
+                if (sigRoleList.contains(perf.get(3))) {
+                    addUserAuth(perf.get(2), perf.get(0));
+                }
             }
         } catch (Exception e) {
-            LOGGER.error("parse mindspore huaweiID meeting failed: " + e.getMessage());
+            LOGGER.error("parse mindspore authing meeting failed: " + e.getMessage());
         }
-        LOGGER.info("sync mindspore huaweiID meeting end");
+        LOGGER.info("sync mindspore authing meeting end");
     }
 
     private void addUserAuth(String sig, String userName) {
