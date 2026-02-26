@@ -141,7 +141,13 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
             return;
         }
         for (int j = 0; j < maintainers.length(); j++) {
-            String gitcodeId = maintainers.getString(j);
+            String gitcodeId = null;
+            try {
+                gitcodeId = maintainers.getString(j);
+            } catch (Exception e) {
+                continue;
+            }
+            
             if (StringUtils.isBlank(gitcodeId)) {
                 continue;
             }
