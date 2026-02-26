@@ -160,7 +160,11 @@ public class GitcodeSigServiceImpl implements CronjobServiceInter {
             return;
         }
         for (int j = 0; j < maintainers.length(); j++) {
-            JSONObject jsonObject = maintainers.getJSONObject(j);
+            JSONObject jsonObject = maintainers.optJSONObject(j);
+            if (jsonObject == null) {
+                continue;
+            }
+            
             String giteeId = "";
             if (jsonObject.has("gitee_id") && !jsonObject.isNull("gitee_id")) {
                 giteeId = jsonObject.getString("gitee_id");
