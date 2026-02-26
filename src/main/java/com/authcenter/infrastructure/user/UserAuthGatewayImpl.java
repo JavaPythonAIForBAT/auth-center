@@ -174,10 +174,15 @@ public class UserAuthGatewayImpl implements UserAuthGateway {
             for (List<String> resource : resources) {
                 ResourceVO resourceVO = new ResourceVO();
                 resourceVO.setObj(resource.get(2));
-                resourceVO.setType(resource.get(3));
+                // resourceVO.setType(resource.get(3));
+                resourceVO.setType(getSafe(resource, 3, ""));
                 resourceMap.get(sub).add(resourceVO);
             }
         }
         return resourceMap;
+    }
+
+    private String getSafe(List<String> list, int index, String defaultValue) {
+        return list != null && index >= 0 && index < list.size() ? list.get(index) : defaultValue;
     }
 }
